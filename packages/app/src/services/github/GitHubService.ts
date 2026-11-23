@@ -5,6 +5,11 @@ import {
 import type { Repository, User } from "../../types/github";
 import type { ContributionCalendar } from "../../types/contributions";
 import { TokenManager } from "../auth/TokenManager";
+import {
+  clearRepositoryReads,
+  isRepositoryRead,
+  repositoryRead,
+} from "./RepositoryReadCache";
 
 export interface SearchResult<T> {
   total_count: number;
@@ -43,6 +48,7 @@ const queryCache = new Map<
 let cacheToken: string | null = null;
 let queryRevision = 0;
 export function clearGitHubRequestState() {
+  clearRepositoryReads();
   queryRevision++;
   cooldowns.clear();
   queryCache.clear();
@@ -84,7 +90,36 @@ function rateLimitError(
   };
 }
 
-export async function requestGitHub<T>(
+type RequestOptions = Pick<RequestInit, "method" | "body"> & {
+  responseType?: "text" | "blob";
+  accept?: string;
+  maxBytes?: number;
+};
+export function requestGitHub<T>(
+  path: string,
+  token: string | null,
+  signal: AbortSignal,
+  options: RequestOptions = {},
+): Promise<{ data: T; hasNext: boolean }> {
+  const credential = token?.trim() || TokenManager.getToken();
+  if (
+    (!options.method || options.method === "GET") &&
+    !options.responseType &&
+    isRepositoryRead(path)
+  ) {
+    recordResourceRead(signal, path, credential, options.body);
+    return repositoryRead(
+      `${credential || "guest"}\0${options.accept || "json"}\0${path}`,
+      signal,
+      (sharedSignal) =>
+        performGitHubRequest<T>(path, credential, sharedSignal, options),
+    );
+  }
+  if (options.method && options.method !== "GET" && path !== "/graphql")
+    clearRepositoryReads();
+  return performGitHubRequest<T>(path, credential, signal, options);
+}
+async function performGitHubRequest<T>(
   path: string,
   token: string | null,
   signal: AbortSignal,
@@ -407,6 +442,7 @@ export function notificationUrl(notification: Notification): string {
 
 /** Explicit refresh invalidates query results without removing rate-limit cooldowns. */
 export function invalidateGitHubQueryCache() {
+  clearRepositoryReads();
   queryCache.clear();
 }
 

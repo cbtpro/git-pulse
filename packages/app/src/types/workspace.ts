@@ -1,7 +1,9 @@
 export interface CachedDocument {
   key: string;
   repository: string;
-  kind: "readme" | "issue" | "pull";
+  kind: "readme" | "issue" | "pull" | "file";
+  path?: string;
+  sha?: string;
   number?: number;
   ref?: string;
   title: string;
@@ -30,12 +32,23 @@ export interface AccountWorkspace {
   documents: Record<string, CachedDocument>;
   drafts: Record<string, CommentDraft>;
   offlineEnabled?: boolean;
+  files: Record<string, ReadingFile>;
+}
+export interface ReadingFile {
+  key: string;
+  repository: string;
+  path: string;
+  ref: string;
+  sha: string;
+  visitedAt: number;
+  favorite: boolean;
 }
 export const emptyWorkspace = (): AccountWorkspace => ({
   stars: {},
   subscriptions: [],
   documents: {},
   drafts: {},
+  files: {},
 });
 export function normalizeWorkspace(value: unknown): AccountWorkspace {
   const input = value as Partial<AccountWorkspace> | undefined;
@@ -87,12 +100,14 @@ export function normalizeWorkspace(value: unknown): AccountWorkspace {
       item.key !== key ||
       typeof item.body !== "string" ||
       item.body.length > 300_000 ||
-      !["readme", "issue", "pull"].includes(item.kind) ||
+      !["readme", "issue", "pull", "file"].includes(item.kind) ||
       typeof item.repository !== "string" ||
       !/^https:\/\/github\.com\//.test(item.url || "") ||
       typeof item.title !== "string" ||
       key !==
-        `${item.repository.toLowerCase()}/${item.kind}/${item.kind === "readme" ? item.ref : item.number}` ||
+        `${item.repository.toLowerCase()}/${item.kind}/${item.kind === "readme" ? item.ref : item.kind === "file" ? `${item.ref}:${item.path}` : item.number}` ||
+      (item.kind === "file" &&
+        (typeof item.path !== "string" || typeof item.ref !== "string")) ||
       !Number.isFinite(item.savedAt)
     )
       continue;
@@ -127,11 +142,39 @@ export function normalizeWorkspace(value: unknown): AccountWorkspace {
       continue;
     drafts[key] = { ...item, body: item.body.slice(0, 65536) };
   }
+  const files: Record<string, ReadingFile> = {};
+  for (const [key, item] of Object.entries(input?.files || {}).slice(0, 200)) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      typeof item.repository !== "string" ||
+      !/^[\w.-]+\/[\w.-]+$/.test(item.repository) ||
+      typeof item.path !== "string" ||
+      item.path.length > 2000 ||
+      typeof item.ref !== "string" ||
+      item.ref.length > 250 ||
+      typeof item.sha !== "string" ||
+      !Number.isFinite(item.visitedAt) ||
+      key !==
+        `${item.repository.toLowerCase()}/${encodeURIComponent(item.ref)}/${encodeURIComponent(item.path)}`
+    )
+      continue;
+    files[key] = {
+      key,
+      repository: item.repository,
+      path: item.path,
+      ref: item.ref,
+      sha: item.sha.slice(0, 64),
+      visitedAt: item.visitedAt,
+      favorite: item.favorite === true,
+    };
+  }
   return {
     stars,
     subscriptions,
     documents,
     drafts,
+    files,
     offlineEnabled: input?.offlineEnabled !== false,
   };
 }

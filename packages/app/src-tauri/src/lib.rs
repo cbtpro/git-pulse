@@ -44,6 +44,7 @@ pub fn run() {
             contribution_widgets::pin_contribution_widget,
             github_oauth::github_oauth_request,
             github_downloads::github_download,
+            github_downloads::repository_download,
             github_oauth::open_github_authorization,
             safe_area::configure_safe_area,
             mobile_navigation::set_navigation_gestures,

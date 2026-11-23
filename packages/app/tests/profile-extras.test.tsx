@@ -13,6 +13,7 @@ import { ProfilePage } from "../src/pages/ProfilePage";
 import { MemoryRouter } from "react-router-dom";
 import { useAuthStore } from "../src/stores/authStore";
 import { usePreferencesStore } from "../src/stores/preferencesStore";
+import { invalidateGitHubQueryCache } from "../src/services/github/GitHubService";
 const fetchMock = vi.fn<typeof fetch>();
 const response = (data: unknown, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers });
@@ -97,6 +98,7 @@ it("loads UTF-8 profile readmes and treats missing readmes as an empty state", a
   expect(String(fetchMock.mock.calls[0][0])).toContain(
     "/repos/owner/owner/readme",
   );
+  invalidateGitHubQueryCache(); // Explicit refresh observes the changed server state.
   fetchMock.mockResolvedValueOnce(response({}, 404));
   expect(await profileReadme("owner", "fixture-token", signal())).toBeNull();
 });

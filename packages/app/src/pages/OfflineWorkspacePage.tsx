@@ -149,7 +149,7 @@ function OfflineLibrary({
           <div className="gp-work-toolbar">
             <Button onClick={() => setSelected(null)}>{t("返回列表")}</Button>
             <a
-              href={`#${doc.kind === "readme" ? repoRoute(doc.repository, accountId) + `&ref=${encodeURIComponent(doc.ref || "")}` : workRoute(doc.repository, doc.kind === "pull" ? "pulls" : "issues", doc.number!, accountId)}`}
+              href={`#${["readme", "file"].includes(doc.kind) ? repoRoute(doc.repository, accountId) + `&ref=${encodeURIComponent(doc.ref || "")}${doc.kind === "file" ? `&path=${encodeURIComponent(doc.path || "")}` : ""}` : workRoute(doc.repository, doc.kind === "pull" ? "pulls" : "issues", doc.number!, accountId)}`}
             >
               {t("打开在线版本")}
             </a>
@@ -159,7 +159,13 @@ function OfflineLibrary({
               time: new Date(doc.savedAt).toLocaleString(),
             })}
           />
-          <MarkdownBody body={doc.body} url={doc.url} />
+          {doc.kind === "file" && !/\.(md|markdown)$/i.test(doc.path || "") ? (
+            <pre className="gp-code" tabIndex={0}>
+              <code>{doc.body}</code>
+            </pre>
+          ) : (
+            <MarkdownBody body={doc.body} url={doc.url} />
+          )}
           {doc.comments?.length ? (
             <section>
               <h3>{t("已缓存的讨论（前 20 条）")}</h3>
@@ -174,7 +180,7 @@ function OfflineLibrary({
               ))}
             </section>
           ) : null}
-          {doc.kind !== "readme" && doc.number && (
+          {(doc.kind === "issue" || doc.kind === "pull") && doc.number && (
             <CommentComposer
               key={doc.key}
               repository={doc.repository}

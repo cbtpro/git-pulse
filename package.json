@@ -55,7 +55,8 @@
     "preview:pages": "pnpm -F @gitpulse/app preview:pages",
     "test:pages": "node scripts/qa/pages.mjs",
     "test:repository-files": "node scripts/qa/repository-files.mjs",
-    "test:repository-public:live": "node scripts/qa/repository-public-live.mjs"
+    "test:repository-public:live": "node scripts/qa/repository-public-live.mjs",
+    "test:repository-reader": "node scripts/qa/repository-reader.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

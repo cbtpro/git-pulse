@@ -1,0 +1,18 @@
+.gp-page-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  pointer-events: none;
+}
+.gp-page-overlay > * {
+  pointer-events: auto;
+}
+.gp-page-overlay[hidden] {
+  display: none;
+}
+.gp-page-overlay .arco-drawer-content {
+  padding-bottom: calc(20px + var(--gp-safe-bottom, 0px));
+}
+.gp-page-overlay .arco-drawer-header {
+  padding-top: calc(20px + var(--gp-safe-top, 0px));
+}

@@ -148,3 +148,316 @@
     padding: 12px;
   }
 }
+
+.gp-browser-grid {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.gp-browser-main {
+  min-width: 0;
+}
+.gp-tree-desktop {
+  position: sticky;
+  top: 10px;
+  border: 1px solid var(--gp-line);
+  border-radius: 12px;
+  background: var(--gp-surface);
+  padding: 12px;
+  max-height: 75vh;
+  overflow: auto;
+}
+.gp-tree-desktop h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.gp-tree-trigger {
+  display: none;
+}
+.gp-tree-panel {
+  min-width: 0;
+}
+.gp-tree-panel p {
+  font-size: 12px;
+  color: var(--gp-secondary);
+}
+.gp-tree-list,
+.gp-reading-list,
+.gp-file-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.gp-tree-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--gp-text);
+  cursor: pointer;
+  text-align: start;
+}
+.gp-tree-list button:hover,
+.gp-tree-list button[aria-current] {
+  background: var(--gp-canvas);
+  color: var(--gp-accent);
+}
+.gp-tree-list svg {
+  flex: none;
+}
+.gp-tree-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-reader-toolbar,
+.gp-file-text-tools,
+.gp-compare-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.gp-file-text-tools > .arco-input-group-wrapper {
+  max-width: 260px;
+  flex: 1 1 180px;
+}
+.gp-file-text-tools .arco-input-number {
+  width: 88px;
+}
+.gp-reader-toolbar > .arco-input-group-wrapper {
+  flex: 1 1 160px;
+}
+.gp-file-viewer .gp-code,
+.gp-json-preview,
+.gp-csv-preview,
+.gp-repository-markdown {
+  font-size: var(--gp-reader-font, 13px);
+}
+.gp-reader-code .gp-source-line {
+  display: inline;
+}
+.gp-reader-code .gp-source-line.is-selected {
+  background: rgb(var(--primary-2));
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.gp-reader-code mark {
+  color: var(--gp-text);
+  background: rgb(var(--yellow-3));
+}
+.gp-line-button {
+  display: inline-block;
+  width: 3.5em;
+  margin: 0 0.8em 0 0;
+  padding: 0;
+  text-align: end;
+  font: inherit;
+  line-height: inherit;
+  color: var(--gp-subtle);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: baseline;
+}
+.gp-line-button::before {
+  content: attr(data-number);
+}
+.gp-line-button:hover,
+.gp-line-button:focus-visible {
+  color: var(--gp-accent);
+}
+.gp-reader-library-entry {
+  display: flex;
+  justify-content: end;
+  margin-bottom: 8px;
+}
+.gp-repository.is-reading > .gp-page-header,
+.gp-repository.is-reading > .gp-work-toolbar,
+.gp-repository.is-reading > .arco-tabs > .arco-tabs-header-nav,
+.gp-repository.is-reading .gp-tree-trigger,
+.gp-repository.is-reading .gp-browser-controls,
+.gp-repository.is-reading .gp-tree-desktop {
+  display: none;
+}
+.gp-repository.is-reading .gp-browser-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gp-repository.is-reading .gp-code {
+  max-height: 75vh;
+}
+.gp-table-scroll {
+  max-width: 100%;
+  max-height: 65vh;
+  overflow: auto;
+}
+.gp-table-scroll table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+}
+.gp-table-scroll th,
+.gp-table-scroll td {
+  border: 1px solid var(--gp-line);
+  padding: 8px 12px;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.gp-table-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--gp-canvas);
+  text-align: start;
+}
+.gp-json-preview {
+  max-height: 65vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--gp-canvas);
+  border-radius: 10px;
+}
+.gp-json-node {
+  padding: 4px 0 4px 16px;
+}
+.gp-json-node summary {
+  cursor: pointer;
+  color: var(--gp-accent);
+  overflow-wrap: anywhere;
+}
+.gp-json-value {
+  margin: 4px 0 4px 16px;
+  overflow-wrap: anywhere;
+}
+.gp-pdf-canvas {
+  max-height: 65vh;
+  overflow: auto;
+  width: 100%;
+  background: var(--gp-canvas);
+  border: 1px solid var(--gp-line);
+  border-radius: 10px;
+  padding: 10px;
+}
+.gp-pdf-canvas canvas {
+  display: block;
+  margin: auto;
+}
+.gp-pdf-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gp-markdown-toc {
+  border: 1px solid var(--gp-line);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.gp-markdown-toc summary {
+  cursor: pointer;
+}
+.gp-markdown-toc nav {
+  display: grid;
+  margin-top: 8px;
+}
+.gp-markdown-toc button {
+  text-align: start;
+  background: transparent;
+  border: 0;
+  color: var(--gp-accent);
+  padding: 6px 0;
+  cursor: pointer;
+}
+.gp-markdown-code {
+  border: 1px solid var(--gp-line);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 12px 0;
+}
+.gp-markdown-code .gp-reader-toolbar {
+  justify-content: space-between;
+  margin-top: 0;
+}
+.gp-file-history-list li,
+.gp-reading-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gp-line);
+}
+.gp-file-history-list li > div,
+.gp-reading-list li > a {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gp-reading-list small {
+  display: block;
+  color: var(--gp-secondary);
+  margin-top: 5px;
+}
+.gp-file-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gp-compare-form .arco-input-group-wrapper {
+  flex: 1 1 180px;
+}
+@media (max-width: 900px) {
+  .gp-browser-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .gp-tree-desktop {
+    display: none;
+  }
+  .gp-tree-trigger {
+    display: inline-flex;
+    justify-self: start;
+  }
+  .gp-reader-toolbar .arco-btn {
+    min-height: 32px;
+  }
+  .gp-file-text-tools > .arco-input-group-wrapper {
+    max-width: none;
+    flex-basis: 100%;
+  }
+}
+
+.gp-file-text-tools > .arco-input-number {
+  flex: 0 0 88px;
+  max-width: 88px;
+}
+.gp-repository.is-reading .gp-reader-library-entry,
+.gp-repository.is-reading
+  .gp-work-content
+  > .arco-card-body
+  > .gp-work-toolbar {
+  display: none;
+}
+.gp-tree-current {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 6px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--gp-accent);
+  background: var(--gp-canvas);
+  cursor: pointer;
+}
+.gp-tree-current svg {
+  flex: none;
+}

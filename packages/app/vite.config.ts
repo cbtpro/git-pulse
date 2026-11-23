@@ -2,7 +2,27 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { realpathSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+// Keep PDF fonts, CMaps and decoders local, including offline native builds and
+// Pages subpaths. These assets are fetched only when a PDF needs them.
+const pdfRoot = path.dirname(
+  createRequire(import.meta.url).resolve("pdfjs-dist/package.json"),
+);
+const pdfAssets = new Map<string, string>(
+  ["cmaps", "standard_fonts", "wasm"].flatMap((folder) =>
+    readdirSync(path.join(pdfRoot, folder))
+      .filter((name) => /\.(bcmap|pfb|ttf|wasm)$/.test(name))
+      .map(
+        (name) =>
+          [
+            `pdf-assets/${folder}/${name}`,
+            path.join(pdfRoot, folder, name),
+          ] as const,
+      ),
+  ),
+);
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -10,6 +30,31 @@ export default defineConfig(({ mode }) => ({
   envDir: path.resolve(__dirname, "../.."),
   plugins: [
     react(),
+    {
+      name: "gitpulse-pdf-assets",
+      generateBundle() {
+        for (const [fileName, location] of pdfAssets)
+          this.emitFile({
+            type: "asset",
+            fileName,
+            source: readFileSync(location),
+          });
+      },
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const key = request.url?.split("?")[0].replace(/^\//, "");
+          const location = key && pdfAssets.get(key);
+          if (!location) return next();
+          response.setHeader(
+            "Content-Type",
+            location.endsWith(".wasm")
+              ? "application/wasm"
+              : "application/octet-stream",
+          );
+          response.end(readFileSync(location));
+        });
+      },
+    },
     {
       name: "gitpulse-dev-identity",
       apply: "serve",

@@ -108,6 +108,18 @@ try {
               stargazers_count: 0,
             },
           });
+        if (url.pathname.includes("/git/trees/"))
+          return route.fulfill({
+            json: {
+              sha: "a".repeat(40),
+              truncated: false,
+              tree: Object.keys(files).map((path) => ({
+                path,
+                type: "blob",
+                sha: "a".repeat(40),
+              })),
+            },
+          });
         if (url.pathname.endsWith("/branches"))
           return route.fulfill({
             json: [{ name: "feature/docs" }, { name: "release/docs" }],
@@ -167,6 +179,10 @@ try {
       await expect(
         viewer.getByRole("heading", { name: "Preview guide" }),
       ).toBeVisible();
+      await viewer
+        .locator(".gp-markdown-image")
+        .first()
+        .scrollIntoViewIfNeeded();
       await expect(
         viewer.getByRole("img", { name: "Repository image" }),
       ).toBeVisible();

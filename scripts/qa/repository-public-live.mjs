@@ -102,6 +102,7 @@ try {
     await expect(page.getByText("公开仓库", { exact: true })).toBeVisible();
     await expect(viewer.locator(".gp-repository-markdown")).toBeVisible();
     if (item.repo === "vitejs/vite") {
+      await viewer.locator(".gp-repository-markdown").scrollIntoViewIfNeeded();
       const logo = viewer.getByRole("img", { name: "vite logo", exact: true });
       await expect(logo).toBeVisible();
       await expect
@@ -128,9 +129,11 @@ try {
     await page.goBack();
     await expect(viewer).toHaveAttribute("aria-label", "README.md");
     await open(item.code);
-    await expect(viewer.locator(".token").first()).toBeVisible({
-      timeout: 30000,
-    });
+    await expect(
+      viewer
+        .locator(item.code.endsWith(".json") ? ".gp-json-preview" : ".token")
+        .first(),
+    ).toBeVisible({ timeout: 30000 });
     await viewer.getByRole("button", { name: "源码", exact: true }).click();
     expect(
       (await viewer.locator("pre code").textContent()).length,

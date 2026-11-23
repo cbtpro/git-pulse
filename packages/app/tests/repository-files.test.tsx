@@ -252,3 +252,26 @@ it("keeps document anchors inside the current page and strips unsafe links and h
   expect(container.querySelector("[onerror]")).toBeNull();
   expect(container.innerHTML).not.toContain("javascript:");
 });
+
+it("preserves raw HTML preformatted text and nested code when enhancing Markdown code blocks", async () => {
+  const { container } = render(
+    <MemoryRouter>
+      <RepositoryMarkdown
+        context={context}
+        path="README.md"
+        text={
+          "<pre>  raw 你好\nnext</pre>\n\n<pre><code><span>nested</span> text</code></pre>"
+        }
+      />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(container.querySelectorAll("pre code")).toHaveLength(2),
+  );
+  expect(container.querySelectorAll("pre code")[0].textContent).toBe(
+    "  raw 你好\nnext",
+  );
+  expect(container.querySelectorAll("pre code")[1].textContent).toBe(
+    "nested text",
+  );
+});

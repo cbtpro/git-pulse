@@ -122,6 +122,8 @@ pnpm test:scripts
 pnpm test:auth:recovery
 pnpm test:page-state
 pnpm test:navigation
+pnpm test:repository-files
+pnpm test:repository-reader
 pnpm test:interactive-back
 pnpm test:mobile:viewport
 pnpm test:vault-concurrency
@@ -136,6 +138,14 @@ pnpm test:safe-area-layout
 路由状态保存在当前会话的内存中，按完整页面地址（路径、查询参数和片段）最多保留最近 12 个实例，覆盖输入、筛选、分页、加载结果及滚动位置。同一路径的不同搜索条件、页码、仓库目录有各自的实例。每页拥有独立滚动容器，隐藏页保持布局，使用 `visibility`、`inert` 和 `aria-hidden` 隔离交互与无障碍读取；返回时直接激活原来的 DOM，不重新请求数据或通过 `window.scrollTo` 重建位置。缓存访问顺序与 DOM 顺序分离，避免移动节点导致浏览器重置滚动位置。局部分页通过 `usePageScrollToTop` 重置当前页滚动，不能再操作窗口滚动。
 
 切换账号或退出登录会清空页面缓存；刷新应用后重新加载页面。缓存容量之外的旧页再次进入时正常加载。后台切换不会主动取消授权；明确取消、GitHub 拒绝授权或未完成的验证码到期时会清理待授权进度。
+
+### 仓库阅读回归
+
+`pnpm test:repository-reader` 验证目录、源码搜索/行链接、历史对比、CSV/JSON/PDF、下载、收藏和断网阅读。`GITPULSE_TEST_BROWSER=webkit pnpm test:repository-reader` 执行同一组 WebKit 场景；首次运行需安装 `pnpm exec playwright install webkit`。测试仅使用模拟凭证与只读响应，并验证账号隔离、移动布局、四语和深色界面。
+
+同一脚本支持生产构建和 Pages 子路径：先执行 `pnpm build:pages`，再启动 `pnpm -F @gitpulse/app exec vite preview --mode pages --host 127.0.0.1 --port 1436`，使用 `GITPULSE_TEST_URL=http://127.0.0.1:1436/git-pulse pnpm test:repository-reader` 验证资源路径，尤其是 PDF Worker、字体与解码器。请勿在回归运行中重建同一输出目录或格式化源码，以免热更新干扰正在操作的页面。
+
+`pnpm test:repository-public:live` 为独立的真实公开仓库只读联调，不进入 CI；匿名访问可能受 GitHub IP 限额影响。设置 `GITPULSE_LIVE_AUTH=1` 会复用本机已有 `gh` 登录态，仅在隔离浏览器内临时使用；建议针对生产预览运行。功能设计、容量限制和验收边界见 [仓库阅读增强](REPOSITORY_READER.md)。
 
 ### 移动端安全区
 

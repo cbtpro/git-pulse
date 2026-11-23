@@ -8,7 +8,8 @@
 
 - GitHub 官网授权与 Token 登录，多账号切换，本地账号数据加密保存。
 - 顶部聚合搜索与独立搜索页，覆盖仓库、用户、组织、主题、代码、提交、Issues/PR 和 GitHub Pages；支持 GitHub 搜索语法、输入法、键盘选择与最近搜索管理。
-- 仓库详情、分支/文件浏览、代码高亮与源码、Markdown 预览、图片缩放、README、Star；Issue/PR 创建、讨论、评审、改动与合并。
+- 仓库目录树与文件搜索、源码检索和行链接、专注阅读、文件历史与版本对比；Markdown、代码、图片、CSV/JSON/PDF 预览，下载分享、文件收藏、阅读历史与加密离线副本。
+- Issue/PR 创建、讨论、评审、改动与合并，仓库 README 与 Star。
 - 首页协作待办、Actions 运行/日志/重跑/产物、多账号统一收件箱及来源账号操作。
 - Star 分组、标签和私人笔记；Release 订阅、版本更新中心和附件下载。
 - 按账号加密的离线阅读与评论草稿，恢复联网后显式发送。
@@ -83,6 +84,7 @@ gitpulse/
 ## 文档
 
 - [本地开发总览](docs/DEVELOPMENT.md)：环境、命令、OAuth、输出目录与常见问题。
+- [仓库阅读增强](docs/REPOSITORY_READER.md)：八项功能的操作、边界、数据设计与验收记录。
 - [测试包与真机安装](docs/DEVELOPMENT.md#打包测试版本并安装真机)：iOS / Android 的构建、签名、安装验证与交付记录。
 - [多端同步调试](docs/SYNC_DEVELOPMENT_WORKFLOW.md)：共用前端、热更新和原生构建。
 - [GitHub Actions](docs/GITHUB_ACTIONS.md)：构建矩阵、签名变量与产物下载。

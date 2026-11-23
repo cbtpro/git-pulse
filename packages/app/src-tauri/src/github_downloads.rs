@@ -30,6 +30,36 @@ fn download_path(owner: &str, repo: &str, kind: &str, id: u64) -> Result<String,
         "https://api.github.com/repos/{owner}/{repo}/{suffix}"
     ))
 }
+fn repository_blob_path(owner: &str, repo: &str, sha: &str) -> Result<String, String> {
+    download_path(owner, repo, "release", 1)?;
+    if ![40, 64].contains(&sha.len()) || !sha.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err("文件版本无效，请刷新后重试。".into());
+    }
+    Ok(format!("https://api.github.com/repos/{owner}/{repo}/git/blobs/{sha}"))
+}
+
+#[tauri::command]
+pub async fn repository_download(
+    app: tauri::AppHandle, window: tauri::WebviewWindow,
+    owner: String, repo: String, sha: String, name: String, token: Option<String>,
+) -> Result<(), String> {
+    let endpoint = repository_blob_path(&owner, &repo, &sha)?;
+    #[cfg(target_os = "android")]
+    crate::android_tls::initialize()?;
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(20)).timeout(Duration::from_secs(120))
+        .redirect(reqwest::redirect::Policy::none()).build().map_err(|_| "无法初始化下载连接")?;
+    let mut request = client.get(endpoint).header("User-Agent", "GitPulse")
+        .header("Accept", "application/vnd.github.raw+json");
+    if let Some(value) = token.filter(|value| !value.trim().is_empty()) { request = request.bearer_auth(value); }
+    let response = request.send().await.map_err(|_| "无法连接 GitHub，请检查网络后重试")?;
+    if !response.status().is_success() { return Err("下载失败，请检查当前账号权限或稍后重试。".into()); }
+    let root = app.path().app_cache_dir().map_err(|_| "无法创建下载目录")?.join("downloads");
+    let path = save_attachment(response, &root, &safe_name(&name, 1), 20_000_000).await
+        .map_err(|error| if error.contains("大小限制") { "文件超过下载或预览限制（20 MB），请在 GitHub 查看。".to_string() } else { error })?;
+    deliver_file(app, window, path).await
+}
+
 fn checked_location(value: &str) -> Result<reqwest::Url, String> {
     let url = reqwest::Url::parse(value).map_err(|_| "下载地址无效".to_string())?;
     if url.scheme() != "https"
@@ -364,6 +394,15 @@ mod tests {
 #[cfg(test)]
 mod response_tests {
     use super::*;
+    #[test]
+    fn repository_download_is_bound_to_a_valid_blob_and_repository() {
+        let sha = "a".repeat(40);
+        assert_eq!(repository_blob_path("octo", "project", &sha).unwrap(), format!("https://api.github.com/repos/octo/project/git/blobs/{sha}"));
+        assert!(repository_blob_path("octo", "project", &"b".repeat(64)).is_ok());
+        for invalid in ["../main".to_owned(), "a".repeat(41), "g".repeat(40)] { assert!(repository_blob_path("octo", "project", &invalid).is_err()); }
+        assert!(repository_blob_path("..", "project", &sha).is_err());
+        assert!(repository_blob_path("octo", "../project", &sha).is_err());
+    }
     use std::{
         io::{Read, Write},
         net::TcpListener,

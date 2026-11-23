@@ -33,7 +33,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build:web
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Browser regression
         env:
           GITPULSE_TEST_URL: http://127.0.0.1:1420
@@ -53,6 +53,8 @@ jobs:
           pnpm test:page-state
           pnpm test:navigation
           pnpm test:repository-files
+          pnpm test:repository-reader
+          GITPULSE_TEST_BROWSER=webkit pnpm test:repository-reader
           pnpm test:interactive-back
           pnpm test:workspace:browser
           pnpm test:vault-concurrency

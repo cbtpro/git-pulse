@@ -8,13 +8,8 @@ import {
 } from "../../services/github/RepositoryService";
 import { repositoryImage } from "../../services/github/RepositoryFiles";
 
-export type FileContext = {
-  owner: string;
-  name: string;
-  ref: string;
-  token: string | null;
-  accountId?: string | null;
-};
+import type { FileContext } from "../../services/github/RepositoryFiles";
+export type { FileContext } from "../../services/github/RepositoryFiles";
 
 export function RepositoryImage({
   context,

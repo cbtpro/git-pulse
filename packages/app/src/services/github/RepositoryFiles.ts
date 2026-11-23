@@ -1,3 +1,10 @@
+export type FileContext = {
+  owner: string;
+  name: string;
+  ref: string;
+  token: string | null;
+  accountId?: string | null;
+};
 import { requestGitHub } from "./GitHubService";
 import { repoApiPath, type RepoContent } from "./RepositoryService";
 
