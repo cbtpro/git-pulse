@@ -75,7 +75,9 @@ PNG、JPEG、GIF、WebP、AVIF、BMP、ICO 和 SVG 支持适应显示区域、10
 
 文本预览上限为 1 MB，图片为 8 MB，超过 100,000 字符或 2,500 行的文本降级为纯文本，避免手机长时间解析高亮。超限、不支持的格式和图片解码失败均提供说明，可通过「在 GitHub 查看」继续浏览。
 
-启动 `pnpm dev:web` 后运行 `pnpm test:repository-files`。测试使用虚拟账号与模拟响应，覆盖 Markdown/源码切换、私有图片鉴权、较大图片 raw 请求、SVG 脚本隔离、相对链接、返回恢复和 390/1280 像素布局；可通过 `GITPULSE_TEST_URL`、`CHROME_PATH` 与 `GITPULSE_TEST_BROWSER=webkit` 指定环境。该检查也接入 Actions 的浏览器回归步骤。
+启动 `pnpm dev:web` 后运行 `pnpm test:repository-files`。测试使用虚拟账号与模拟响应，在 390/1280 像素下分别验证私有仓库登录态、他人公共仓库登录态、公共仓库游客态；断言游客请求不携带凭证、登录请求使用当前账号，并覆盖 Markdown/源码、图片 raw 请求、SVG 隔离、分支切换、相对链接与返回恢复。所有模拟 API 只允许 GET。可通过 `GITPULSE_TEST_URL`、`CHROME_PATH` 与 `GITPULSE_TEST_BROWSER=webkit` 指定环境。该检查也接入 Actions。
+
+`pnpm test:repository-public:live` 是单独的在线只读检查，直接访问 `cbtpro/git-pulse` 和 `vitejs/vite` 的真实数据，验证 README、相对链接、代码与图片。默认使用全新的游客浏览器上下文；若游客额度耗尽，可设置 `GITPULSE_LIVE_AUTH=1`，使用本机 `gh` 已登录账号在临时浏览器中验证，结束后销毁上下文，错误输出屏蔽凭证。登录态建议先 `pnpm build:web`，再使用独立静态服务器提供 `packages/app/dist`，避免开发调试扩展参与测试；用 `GITPULSE_TEST_URL` 指向该服务器。此在线检查不加入 CI，以免网络、第三方仓库改动或 GitHub 限流影响确定性回归。
 
 ### 打包测试版本并安装真机
 
