@@ -27,10 +27,9 @@ import { documentKey } from "../services/auth/OfflineWorkspace";
 import { useWorkspaceAction } from "../hooks/useWorkspaceAction";
 import {
   repositories,
-  decodeRepoText,
   type RepositoryDetails,
 } from "../services/github/RepositoryService";
-import { ProfileMarkdown } from "../components/profile/ProfileReadmeCard";
+import { RepositoryFileViewer } from "../components/workspace/RepositoryFileViewer";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, RequestError } from "../components/common/ResourceState";
 import { RepositoryContext } from "../components/workspace/RepositoryContext";
@@ -113,7 +112,7 @@ function RepositoryContent({
       : null,
   );
   const file = files.data && !Array.isArray(files.data) ? files.data : null;
-  const text = file ? decodeRepoText(file) : null;
+  const fileContext = { owner, name, ref, token, accountId: account.id };
   return (
     <>
       <div className="gp-work-toolbar">
@@ -208,12 +207,12 @@ function RepositoryContent({
                 </li>
               ))}
           </ul>
-        ) : file && text !== null ? (
-          <pre className="gp-code" tabIndex={0} aria-label={file.name}>
-            <code>{text}</code>
-          </pre>
         ) : file ? (
-          <p>{t("此文件暂不支持预览，请在 GitHub 查看。")}</p>
+          <RepositoryFileViewer
+            key={`${ref}/${file.path}/${file.sha}`}
+            file={file}
+            context={fileContext}
+          />
         ) : (
           <EmptyState title={t("暂无文件")} description="" />
         )}
@@ -241,7 +240,11 @@ function RepositoryContent({
               onLogin={onShowLogin}
             />
           ) : readme.data ? (
-            <ProfileMarkdown readme={readme.data} />
+            <RepositoryFileViewer
+              key={`${ref}/${readme.data.file.sha}`}
+              file={readme.data.file}
+              context={fileContext}
+            />
           ) : (
             <p>{t("该分支没有可预览的 README。")}</p>
           )}

@@ -657,5 +657,21 @@
   "面包屑导航": "Breadcrumb navigation",
   "展开导航路径": "Show navigation path",
   "返回{{page}}": "Back to {{page}}",
-  "此网页版使用 Token 登录，也可以使用原生应用完成 GitHub 授权。": "Sign in to this web version with a token, or use the native app for GitHub authorization."
+  "此网页版使用 Token 登录，也可以使用原生应用完成 GitHub 授权。": "Sign in to this web version with a token, or use the native app for GitHub authorization.",
+  "文件显示方式": "File display mode",
+  "源码": "Source",
+  "预览": "Preview",
+  "{{count}} 行": "{{count}} lines",
+  "自动换行": "Wrap lines",
+  "复制源码": "Copy source",
+  "复制失败，请手动复制": "Copy failed. Please copy manually.",
+  "图片缩放": "Image zoom",
+  "适应宽度": "Fit to view",
+  "图片预览": "Image preview",
+  "此文件为空。": "This file is empty.",
+  "文件内容较长，已使用纯文本显示以保持流畅。": "This large file is displayed as plain text for smoother browsing.",
+  "二进制文件没有可显示的文本源码。": "Binary files have no text source to display.",
+  "文本超过预览限制（1 MB），请在 GitHub 查看。": "Text exceeds the 1 MB preview limit. View it on GitHub.",
+  "图片超过预览限制（8 MB），请在 GitHub 查看。": "Image exceeds the 8 MB preview limit. View it on GitHub.",
+  "无法显示此图片，请重试或在 GitHub 查看。": "Unable to display this image. Retry or view it on GitHub."
 }

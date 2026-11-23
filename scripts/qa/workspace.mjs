@@ -220,6 +220,9 @@ try {
       else if (url.pathname.endsWith("/readme"))
         data = {
           name: "README.md",
+          type: "file",
+          path: "README.md",
+          sha: "readme-fixture",
           encoding: "base64",
           content: Buffer.from("# Project\nA readable README.").toString(
             "base64",

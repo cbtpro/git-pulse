@@ -53,7 +53,8 @@
     "test:safe-area-layout": "node scripts/qa/safe-area-layout.mjs",
     "build:pages": "pnpm -F @gitpulse/app build:pages",
     "preview:pages": "pnpm -F @gitpulse/app preview:pages",
-    "test:pages": "node scripts/qa/pages.mjs"
+    "test:pages": "node scripts/qa/pages.mjs",
+    "test:repository-files": "node scripts/qa/repository-files.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

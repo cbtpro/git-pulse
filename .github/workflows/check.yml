@@ -52,6 +52,7 @@ jobs:
           if [ "$ready" != true ]; then cat /tmp/gitpulse-vite.log; exit 1; fi
           pnpm test:page-state
           pnpm test:navigation
+          pnpm test:repository-files
           pnpm test:interactive-back
           pnpm test:workspace:browser
           pnpm test:vault-concurrency

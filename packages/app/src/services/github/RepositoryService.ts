@@ -110,7 +110,7 @@ export const repositories = {
     ref: string,
     token: string | null,
     signal: AbortSignal,
-  ): Promise<ProfileReadme | null> {
+  ): Promise<(ProfileReadme & { file: RepoContent }) | null> {
     try {
       const file = (
         await requestGitHub<RepoContent>(
@@ -123,6 +123,7 @@ export const repositories = {
       return markdown === null
         ? null
         : {
+            file,
             markdown,
             htmlUrl: file.html_url,
             rawUrl: file.download_url || file.html_url,

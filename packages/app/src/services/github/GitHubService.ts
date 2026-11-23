@@ -91,6 +91,7 @@ export async function requestGitHub<T>(
   options: Pick<RequestInit, "method" | "body"> & {
     responseType?: "text" | "blob";
     accept?: string;
+    maxBytes?: number;
   } = {},
 ): Promise<{ data: T; hasNext: boolean }> {
   if (!path.startsWith("/") || path.startsWith("//"))
@@ -194,7 +195,11 @@ export async function requestGitHub<T>(
       response.status === 204 || response.status === 205
         ? undefined
         : options.responseType
-          ? await readDownloadResponse(response, options.responseType)
+          ? await readDownloadResponse(
+              response,
+              options.responseType,
+              options.maxBytes,
+            )
           : await response.json();
     if (
       path === "/graphql" &&
@@ -405,8 +410,15 @@ export function invalidateGitHubQueryCache() {
   queryCache.clear();
 }
 
-async function readDownloadResponse(response: Response, type: "text" | "blob") {
-  const limit = type === "text" ? 2_000_000 : 100_000_000;
+async function readDownloadResponse(
+  response: Response,
+  type: "text" | "blob",
+  maxBytes?: number,
+) {
+  const limit = Math.min(
+    maxBytes ?? Infinity,
+    type === "text" ? 2_000_000 : 100_000_000,
+  );
   const reader = response.body?.getReader();
   if (!reader) throw new Error("下载内容不可用");
   const chunks: Uint8Array<ArrayBuffer>[] = [];

@@ -67,6 +67,16 @@ pnpm build:android --help
 
 原有包级别命令仍可使用，例如 `pnpm -F @gitpulse/app tauri:ios`、`tauri:android:init`、`tauri:windows:build`。底层 `pnpm -F @gitpulse/app tauri ...` 保留给 Actions 和 Xcode；它绕过本地环境检查及默认参数。
 
+### 仓库文件预览
+
+文件页和仓库 README 提供「预览 / 源码」切换。文本支持复制、自动换行；常见代码语言提供高亮与行号，未知语言保持纯文本。Markdown 支持表格、任务列表、文档内锚点，仓库相对链接保留分支和来源账号。HTML/MDX 仅作为源码展示，不执行仓库中的页面脚本。
+
+PNG、JPEG、GIF、WebP、AVIF、BMP、ICO 和 SVG 支持适应显示区域、100%、200% 缩放，并显示原始尺寸。SVG 通过图片元素隔离显示，源码可单独查看；其他二进制文件明确提示没有文本源码。图片使用当前来源账号请求 GitHub API，较大图片通过 raw 媒体类型读取，不把 Token 放入图片 URL；Markdown 中的仓库图片按可见区域加载。
+
+文本预览上限为 1 MB，图片为 8 MB，超过 100,000 字符或 2,500 行的文本降级为纯文本，避免手机长时间解析高亮。超限、不支持的格式和图片解码失败均提供说明，可通过「在 GitHub 查看」继续浏览。
+
+启动 `pnpm dev:web` 后运行 `pnpm test:repository-files`。测试使用虚拟账号与模拟响应，覆盖 Markdown/源码切换、私有图片鉴权、较大图片 raw 请求、SVG 脚本隔离、相对链接、返回恢复和 390/1280 像素布局；可通过 `GITPULSE_TEST_URL`、`CHROME_PATH` 与 `GITPULSE_TEST_BROWSER=webkit` 指定环境。该检查也接入 Actions 的浏览器回归步骤。
+
 ### 打包测试版本并安装真机
 
 交给测试人员的包使用 `build` 命令生成，页面资源随应用内置，无需电脑持续运行前端开发服务。按平台完成签名、明确选择设备，再覆盖安装并核对版本和运行状态：
