@@ -54,6 +54,8 @@ jobs:
           pnpm test:navigation
           pnpm test:repository-files
           pnpm test:repository-reader
+          pnpm test:repository-commits
+          GITPULSE_TEST_BROWSER=webkit pnpm test:repository-commits
           GITPULSE_TEST_BROWSER=webkit pnpm test:repository-reader
           pnpm test:interactive-back
           pnpm test:workspace:browser

@@ -56,7 +56,8 @@
     "test:pages": "node scripts/qa/pages.mjs",
     "test:repository-files": "node scripts/qa/repository-files.mjs",
     "test:repository-public:live": "node scripts/qa/repository-public-live.mjs",
-    "test:repository-reader": "node scripts/qa/repository-reader.mjs"
+    "test:repository-reader": "node scripts/qa/repository-reader.mjs",
+    "test:repository-commits": "node scripts/qa/repository-commits.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

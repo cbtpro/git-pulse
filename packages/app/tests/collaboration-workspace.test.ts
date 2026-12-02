@@ -89,3 +89,23 @@ it("keeps source accounts in internal links and only routes trusted GitHub links
   );
   expect(internalWorkUrl("https://evil.example/a/b/pull/7", "acct")).toBeNull();
 });
+
+it("routes full commit links into the repository reader with the source account, without accepting foreign origins or ambiguous SHAs", () => {
+  const sha = "a".repeat(40);
+  expect(
+    internalWorkUrl(
+      `https://github.com/octo/project/commit/${sha}`,
+      "account/one",
+    ),
+  ).toBe(`#/repo/octo/project?account=account%2Fone&tab=commits&commit=${sha}`);
+  expect(
+    internalWorkUrl(`https://github.com/octo/project/commit/${"b".repeat(64)}`),
+  ).toBe(`#/repo/octo/project?tab=commits&commit=${"b".repeat(64)}`);
+  for (const url of [
+    "https://github.com/octo/project/commit/abc1234",
+    `https://github.com:444/octo/project/commit/${sha}`,
+    `https://evil.example/octo/project/commit/${sha}`,
+    `https://user@github.com/octo/project/commit/${sha}`,
+  ])
+    expect(internalWorkUrl(url)).toBeNull();
+});

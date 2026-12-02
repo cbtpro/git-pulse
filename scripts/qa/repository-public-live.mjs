@@ -42,6 +42,8 @@ try {
     const context = await browser.newContext({
       viewport: { width: item.width, height: 844 },
     });
+    context.setDefaultTimeout(30000);
+    context.setDefaultNavigationTimeout(60000);
     const errors = [];
     const failedApi = [];
     let apiRequests = 0;
@@ -163,10 +165,76 @@ try {
       await expect(
         viewer.getByText("二进制文件没有可显示的文本源码。"),
       ).toBeVisible();
+    await page.goto(
+      `${origin}/#/repo/${item.repo}?${new URLSearchParams({ tab: "commits", ref: "main" })}`,
+    );
+    const active = page.locator("[data-route-active=true]");
+    const commitList = active.getByRole("region", {
+      name: "提交记录",
+      exact: true,
+    });
+    const firstCommit = commitList.locator(".gp-commit-title").first();
+    await expect(firstCommit).toBeVisible({ timeout: 30000 });
+    const firstTitle = await firstCommit.textContent();
+    const commitHref = await firstCommit.getAttribute("href");
+    const expectedSha = new URLSearchParams(commitHref.split("?")[1]).get(
+      "commit",
+    );
+    expect(expectedSha).toMatch(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i);
+    await firstCommit.click();
+    const commitDetail = active.getByRole("region", {
+      name: "提交详情",
+      exact: true,
+    });
+    await expect(commitDetail.locator(".gp-commit-full-sha")).toHaveText(
+      expectedSha,
+      { timeout: 30000 },
+    );
+    await expect(commitDetail.getByRole("heading", { level: 2 })).toHaveText(
+      firstTitle,
+    );
+    const changedFiles = commitDetail.locator(".gp-commit-file");
+    const fileCount = await changedFiles.count();
+    expect(fileCount).toBeLessThanOrEqual(100);
+    if (fileCount) {
+      const firstFile = changedFiles.first();
+      await firstFile.locator("summary").click();
+      await expect(firstFile.locator(".gp-commit-file-body")).toBeVisible();
+      await expect(firstFile.getByRole("link")).toHaveAttribute(
+        "href",
+        /ref=[a-f0-9]{40,64}/,
+      );
+      if (await firstFile.locator("pre code").count())
+        expect(
+          (await firstFile.locator("pre code").textContent()).length,
+        ).toBeGreaterThan(0);
+      else await expect(firstFile).toContainText("此文件没有可显示的差异");
+    } else {
+      await expect(commitDetail).toContainText("此提交没有可展示的文件改动。");
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(item.width);
+    await page.screenshot({
+      path: `review-artifacts/public-live-commits-${item.repo.replace("/", "-")}.png`,
+      animations: "disabled",
+    });
+    await commitDetail
+      .getByRole("link", { name: "返回提交记录", exact: true })
+      .click();
+    await expect(commitList.locator(".gp-commit-title").first()).toHaveText(
+      firstTitle,
+    );
+    expect(new URLSearchParams(page.url().split("?")[1]).get("tab")).toBe(
+      "commits",
+    );
+    expect(new URLSearchParams(page.url().split("?")[1]).has("commit")).toBe(
+      false,
+    );
     expect(failedApi).toEqual([]);
     expect(errors).toEqual([]);
     console.log(
-      `${item.repo} ${item.width}px: LIVE ${token ? "signed-in" : "anonymous"} README, relative link/back, source code, image/zoom/source passed (${apiRequests} read-only API requests)`,
+      `${item.repo} ${item.width}px: LIVE ${token ? "signed-in" : "anonymous"} README, relative link/back, source code, image/zoom/source, commit list/detail/SHA/files/back passed (${apiRequests} read-only API requests)`,
     );
     await context.close();
   }

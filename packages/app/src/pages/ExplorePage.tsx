@@ -375,6 +375,13 @@ export function ExplorePage({ onShowLogin }: { onShowLogin: () => void }) {
             <strong>{selection.hit.title}</strong>
             <p>{t("来自搜索：{{query}}", { query: selection.sourceQuery })}</p>
           </div>
+          {selection.hit.kind === "commits" &&
+            internalWorkUrl(selection.hit.url, activeAccountId) && (
+              <a href={internalWorkUrl(selection.hit.url, activeAccountId)!}>
+                <GitCommitHorizontal size={14} aria-hidden="true" />
+                {t("查看提交")}
+              </a>
+            )}
           <a href={selection.hit.url} target="_blank" rel="noopener noreferrer">
             {t("查看原始结果")}
             <ArrowUpRight size={14} />

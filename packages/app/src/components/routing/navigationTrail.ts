@@ -59,10 +59,20 @@ export function buildNavigationTrail(
       pulls: "Pull requests",
       actions: "Actions",
       releases: "版本发布",
+      commits: "提交记录",
     };
     const tab = tabs[rawTab] ? rawTab : "code";
     const base = new URLSearchParams(params);
-    for (const key of ["tab", "path", "number", "run"]) base.delete(key);
+    for (const key of [
+      "tab",
+      "path",
+      "number",
+      "run",
+      "commit",
+      "commitPage",
+      "filesPage",
+    ])
+      base.delete(key);
     const target = (values: Record<string, string> = {}): PageDestination => {
       const query = new URLSearchParams(base);
       for (const [key, value] of Object.entries(values)) query.set(key, value);
@@ -96,7 +106,25 @@ export function buildNavigationTrail(
         }),
       );
     } else {
-      trail.push({ label: tabs[tab], ...target({ tab }) });
+      if (tab === "commits") {
+        const list = new URLSearchParams(params);
+        list.set("tab", "commits");
+        list.delete("commit");
+        list.delete("filesPage");
+        trail.push({
+          label: tabs[tab],
+          to: { pathname: location.pathname, search: `?${list}` },
+        });
+        const sha = params.get("commit");
+        if (sha)
+          trail.push({
+            label: /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(sha)
+              ? sha.slice(0, 7)
+              : "提交详情",
+            literal: /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(sha),
+            ...restore(location),
+          });
+      } else trail.push({ label: tabs[tab], ...target({ tab }) });
       const key =
         tab === "actions"
           ? "run"

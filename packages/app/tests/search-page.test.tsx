@@ -94,3 +94,57 @@ it("switches result type and clears irrelevant repository filters", async () => 
   expect(url.searchParams.get("sort")).toBeNull();
   expect(url.searchParams.get("q")).toBe("react");
 });
+
+it("opens commit search results and aggregate selections in the repository commit page with the source account", async () => {
+  const sha = "a".repeat(40);
+  useAuthStore.setState({ activeAccountId: "source-account" });
+  fetchMock.mockResolvedValue(
+    response({
+      total_count: 1,
+      items: [
+        {
+          sha,
+          html_url: `https://github.com/octo/project/commit/${sha}`,
+          repository: { full_name: "octo/project" },
+          commit: { message: "Fix commit navigation" },
+        },
+      ],
+    }),
+  );
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: "/explore",
+          search: "?type=commits&q=repo%3Aocto%2Fproject",
+          state: {
+            selection: {
+              sourceQuery: "navigation",
+              hit: {
+                kind: "commits",
+                id: sha,
+                title: "Fix commit navigation",
+                query: "repo:octo/project",
+                url: `https://github.com/octo/project/commit/${sha}`,
+              },
+            },
+          },
+        },
+      ]}
+    >
+      <ExplorePage onShowLogin={vi.fn()} />
+    </MemoryRouter>,
+  );
+  const route = `#/repo/octo/project?account=source-account&tab=commits&commit=${sha}`;
+  const result = await screen.findByRole("link", {
+    name: "Fix commit navigation",
+  });
+  expect(result.getAttribute("href")).toBe(route);
+  expect(result.getAttribute("target")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "查看提交" }).getAttribute("href"),
+  ).toBe(route);
+  expect(
+    screen.getByRole("link", { name: "查看原始结果" }).getAttribute("target"),
+  ).toBe("_blank");
+});

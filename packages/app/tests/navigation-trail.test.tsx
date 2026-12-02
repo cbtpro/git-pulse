@@ -320,3 +320,49 @@ it("does not replay a tab selection marker during same-section browser Back and 
   expect(screen.getByLabelText("url").textContent).toBe("/profile/settings");
   expect(screen.getByLabelText("back target").textContent).toBe("/profile");
 });
+
+it("keeps commit list pagination and filters when ascending from a commit, and clears commit state at the repository root", () => {
+  const sha = "a".repeat(40);
+  const { trail, section } = describe(
+    `/repo/octo/project?account=alice&ref=feature%2Fdocs&tab=commits&commitPage=3&path=src%2Fmain.ts&commit=${sha}&filesPage=2`,
+    "/inbox?filter=unread",
+  );
+  expect(trail.map((item) => item.label)).toEqual([
+    "概览",
+    "收件箱",
+    "octo/project",
+    "提交记录",
+    sha.slice(0, 7),
+  ]);
+  expect(trail.at(-2)?.to).toEqual({
+    pathname: "/repo/octo/project",
+    search:
+      "?account=alice&ref=feature%2Fdocs&tab=commits&commitPage=3&path=src%2Fmain.ts",
+  });
+  expect(trail.at(-3)?.to).toEqual({
+    pathname: "/repo/octo/project",
+    search: "?account=alice&ref=feature%2Fdocs",
+  });
+  expect(section).toBe("inbox");
+  expect(
+    describe("/repo/octo/project?tab=commits&commit=invalid").trail.at(-1)
+      ?.label,
+  ).toBe("提交详情");
+});
+
+it("returns from a commit breadcrumb to its exact list state", async () => {
+  const user = userEvent.setup();
+  render(
+    <Fixture
+      entry={`/repo/octo/project?tab=commits&ref=release%2F1&commitPage=2&account=alice&commit=${"b".repeat(40)}&filesPage=3`}
+    />,
+  );
+  await user.click(screen.getByRole("link", { name: "返回提交记录" }));
+  expect(screen.getByLabelText("url").textContent).toBe(
+    "/repo/octo/project?tab=commits&ref=release%2F1&commitPage=2&account=alice",
+  );
+  await user.click(screen.getByRole("link", { name: "返回octo/project" }));
+  expect(screen.getByLabelText("url").textContent).toBe(
+    "/repo/octo/project?ref=release%2F1&account=alice",
+  );
+});

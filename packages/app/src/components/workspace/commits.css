@@ -1,0 +1,151 @@
+.gp-commit-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  border: 1px solid var(--gp-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.gp-commit-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  background: var(--gp-surface);
+}
+.gp-commit-list > li + li {
+  border-top: 1px solid var(--gp-line);
+}
+.gp-commit-list > li > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--gp-subtle);
+}
+.gp-commit-summary {
+  flex: 1;
+  min-width: 0;
+}
+.gp-commit-title {
+  color: var(--gp-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.gp-commit-title:hover {
+  color: var(--gp-accent);
+}
+.gp-commit-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--gp-secondary);
+  font-size: 12px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.gp-commit-identity .arco-avatar {
+  flex: none;
+}
+.gp-commit-identity img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gp-commit-detail h2 {
+  margin-top: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.gp-commit-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gp-commit-full-sha {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 12px monospace;
+  color: var(--gp-subtle);
+}
+.gp-commit-parents,
+.gp-commit-stats,
+.gp-commit-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gp-commit-parents {
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.gp-commit-stats {
+  font-size: 12px;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.gp-commit-stats > :first-child {
+  color: rgb(var(--green-7));
+}
+.gp-commit-stats > :last-child {
+  color: rgb(var(--red-6));
+}
+.gp-commit-pager {
+  justify-content: center;
+  margin: 20px 0;
+}
+.gp-commit-file {
+  border: 1px solid var(--gp-line);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  background: var(--gp-surface);
+  min-width: 0;
+}
+.gp-commit-file summary {
+  cursor: pointer;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.gp-commit-file summary > * {
+  vertical-align: middle;
+  margin-inline-end: 8px;
+}
+.gp-commit-file summary .gp-commit-stats {
+  display: inline-flex;
+}
+.gp-commit-filename {
+  font: 13px monospace;
+}
+.gp-commit-file-body {
+  padding: 0 14px 14px;
+}
+.gp-commit-patch {
+  max-width: 100%;
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre;
+  font-size: 12px;
+}
+.gp-commit-hunk {
+  color: var(--gp-accent);
+  background: var(--gp-tint);
+}
+@media (max-width: 640px) {
+  .gp-commit-list > li {
+    gap: 8px;
+    padding: 14px 12px;
+    flex-wrap: wrap;
+  }
+  .gp-commit-list > li > .arco-btn {
+    margin-inline-start: 28px;
+  }
+  .gp-commit-summary {
+    flex-basis: calc(100% - 32px);
+  }
+  .gp-commit-file summary {
+    padding: 12px;
+  }
+  .gp-commit-detail h2 {
+    font-size: 17px;
+  }
+}

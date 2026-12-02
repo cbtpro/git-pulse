@@ -124,6 +124,7 @@ pnpm test:page-state
 pnpm test:navigation
 pnpm test:repository-files
 pnpm test:repository-reader
+pnpm test:repository-commits
 pnpm test:interactive-back
 pnpm test:mobile:viewport
 pnpm test:vault-concurrency
@@ -146,6 +147,14 @@ pnpm test:safe-area-layout
 同一脚本支持生产构建和 Pages 子路径：先执行 `pnpm build:pages`，再启动 `pnpm -F @gitpulse/app exec vite preview --mode pages --host 127.0.0.1 --port 1436`，使用 `GITPULSE_TEST_URL=http://127.0.0.1:1436/git-pulse pnpm test:repository-reader` 验证资源路径，尤其是 PDF Worker、字体与解码器。请勿在回归运行中重建同一输出目录或格式化源码，以免热更新干扰正在操作的页面。
 
 `pnpm test:repository-public:live` 为独立的真实公开仓库只读联调，不进入 CI；匿名访问可能受 GitHub IP 限额影响。设置 `GITPULSE_LIVE_AUTH=1` 会复用本机已有 `gh` 登录态，仅在隔离浏览器内临时使用；建议针对生产预览运行。功能设计、容量限制和验收边界见 [仓库阅读增强](REPOSITORY_READER.md)。
+
+### 仓库提交记录
+
+仓库「提交记录」页签按分支查看历史，每页 20 条；点击标题进入提交详情，展示作者、完整消息、SHA、父提交和改动统计。文件每页 100 个，展开后才解析差异，每次显示 400 行；单个 patch 超过 200,000 字符或 GitHub 未提供 patch 时保留提示和官网入口。GitHub 提交详情 API 最多提供 3,000 个变更文件。
+
+提交记录使用现有来源账号、请求缓存和保留页机制。地址参数 `tab=commits`、`commitPage`、`ref` 表示列表；`commit=<完整SHA>`、`filesPage` 表示详情及文件页。详情返回与面包屑保留原列表参数，默认分支不强行补入 `ref`，以命中原页面实例。查看删除文件会打开首个父提交的文件，其他文件打开当前提交版本；重命名同时显示旧路径。搜索结果、收件箱和文件历史中的提交入口可进入同一详情页面。
+
+执行 `pnpm test:repository-commits` 或 `GITPULSE_TEST_BROWSER=webkit pnpm test:repository-commits`，覆盖公开游客／私有登录 × 390／1280 像素、鉴权、列表及文件分页、分支、父提交、源码往返与滚动保留、差异类型、复制 SHA、空仓库和刷新失败保留。所有模拟请求仅允许 GET；该回归已加入 Actions。API、导航和交互边界另由 `commits-service`、`commits-workspace`、`file-history-navigation` 等单元测试覆盖。真实公开仓库联调使用上一节的 `test:repository-public:live`。
 
 ### 移动端安全区
 

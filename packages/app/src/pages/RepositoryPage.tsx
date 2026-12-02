@@ -35,6 +35,7 @@ import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, RequestError } from "../components/common/ResourceState";
 import { RepositoryContext } from "../components/workspace/RepositoryContext";
 import "../styles/workspace.css";
+import { CommitsWorkspace } from "../components/workspace/CommitsWorkspace";
 import { ReleasesWorkspace } from "../components/workspace/ReleasesWorkspace";
 import { ActionsWorkspace } from "../components/workspace/ActionsWorkspace";
 import { IssuesWorkspace } from "../components/workspace/IssuesWorkspace";
@@ -69,6 +70,7 @@ function RepositoryContent({
   const update = (values: Record<string, string>) =>
     setParams((current) => {
       const next = new URLSearchParams(current);
+      if ("ref" in values) next.delete("commitPage");
       for (const [key, value] of Object.entries(values))
         value ? next.set(key, value) : next.delete(key);
       return next;
@@ -302,9 +304,14 @@ function RepositoryWorkspace({
   const [focus, setFocus] = useState(false);
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get("tab") || "code";
-  const tab = ["code", "issues", "pulls", "actions", "releases"].includes(
-    requestedTab,
-  )
+  const tab = [
+    "code",
+    "commits",
+    "issues",
+    "pulls",
+    "actions",
+    "releases",
+  ].includes(requestedTab)
     ? requestedTab
     : "code";
   const starred = useGitHubResource(
@@ -397,6 +404,8 @@ function RepositoryWorkspace({
                 next.set("tab", value);
                 next.delete("number");
                 next.delete("run");
+                next.delete("commit");
+                next.delete("filesPage");
                 return next;
               })
             }
@@ -406,6 +415,9 @@ function RepositoryWorkspace({
                 {...{ repo, owner, name, onShowLogin }}
                 token={account.token}
               />
+            </Tabs.TabPane>
+            <Tabs.TabPane key="commits" title={t("提交记录")}>
+              <CommitsWorkspace />
             </Tabs.TabPane>
             <Tabs.TabPane key="issues" title="Issues">
               <IssuesWorkspace kind="issues" />

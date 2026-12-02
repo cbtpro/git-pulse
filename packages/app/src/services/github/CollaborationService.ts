@@ -237,8 +237,19 @@ export const collaboration = {
 export function internalWorkUrl(url: string, accountId?: string | null) {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com")
+    if (
+      parsed.origin !== "https://github.com" ||
+      parsed.username ||
+      parsed.password
+    )
       return null;
+    const commit = parsed.pathname.match(
+      /^\/([^/]+)\/([^/]+)\/commit\/([a-f\d]{40}|[a-f\d]{64})\/?$/i,
+    );
+    if (commit) {
+      const route = repoRoute(`${commit[1]}/${commit[2]}`, accountId);
+      return `#${route}${route.includes("?") ? "&" : "?"}tab=commits&commit=${commit[3]}`;
+    }
     const match = parsed.pathname.match(
       /^\/([^/]+)\/([^/]+)\/(issues|pull)\/(\d+)\/?$/,
     );

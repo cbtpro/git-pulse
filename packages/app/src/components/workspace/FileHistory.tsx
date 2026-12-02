@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Button, Input, Spin } from "@arco-design/web-react";
 import { diffLines } from "diff";
 import { useTranslation } from "../../i18n";
 import { useGitHubResource } from "../../hooks/useGitHubResource";
 import { repositoryBrowser } from "../../services/github/RepositoryBrowser";
+import { repoRoute } from "../../services/github/RepositoryService";
 import { PageModal } from "../routing/PageModal";
 import { RequestError } from "../common/ResourceState";
 import type { FileContext } from "./RepositoryImage";
@@ -180,9 +182,11 @@ export default function FileHistory({
           {history.data?.data.map((item) => (
             <li key={item.sha}>
               <div>
-                <a href={item.html_url} target="_blank" rel="noreferrer">
+                <Link
+                  to={`${repoRoute(`${owner}/${name}`)}?${new URLSearchParams({ tab: "commits", ref, commit: item.sha, ...(context.accountId ? { account: context.accountId } : {}) })}`}
+                >
                   {item.commit.message.split("\n")[0]}
-                </a>
+                </Link>
                 <p className="gp-file-meta">
                   {item.sha.slice(0, 8)} · {item.commit.author.name} ·{" "}
                   {new Date(item.commit.author.date).toLocaleString()}
