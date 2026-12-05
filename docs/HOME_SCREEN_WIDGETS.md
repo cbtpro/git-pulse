@@ -1,6 +1,6 @@
 # 贡献活动桌面小组件
 
-iOS 和 Android 各提供两个系统小组件：**贡献活动 · 2D** 和 **贡献活动 · 3D**。2D 显示贡献热力图，3D 显示静态立体柱状图；在系统小组件列表选择样式，可以同时添加。点击小组件打开 GitPulse。
+iOS 和 Android 各提供两个系统小组件：**GitPulse · 2D** 和 **GitPulse · 3D**。2D 显示贡献热力图，3D 显示静态立体柱状图；在系统小组件列表选择样式，可以同时添加。点击小组件打开 GitPulse。
 
 ## 添加和更新
 
@@ -9,6 +9,12 @@ iOS 和 Android 各提供两个系统小组件：**贡献活动 · 2D** 和 **�
 - 小组件跟随应用当前账号和语言。打开应用、切换账号、刷新应用内贡献图都会同步；返回前台的自动刷新有 5 分钟间隔。「立即同步」可以手动刷新。
 - 退出登录会清除小组件中的账号和贡献数据；切换账号先清空旧账号，再加载新账号。相同账号遇到网络错误时保留上次成功同步的数据，超过一天提示打开应用更新。
 - 小组件不独立请求 GitHub。系统定时刷新只读取已有数据，不代表后台拉取了最新贡献；系统决定最终显示更新的时机。
+
+## iPhone 搜索不到小组件
+
+先检查应用是否启用了系统的「需要面容 ID」锁定。长按 GitPulse 图标，若菜单显示「不需要面容 ID」，表示应用锁当前已开启。需要在主屏幕添加小组件时，可自行选择关闭该应用锁并完成验证，再重新进入小组件列表搜索 GitPulse；这会取消打开 GitPulse 时的系统面容 ID 验证要求。
+
+2026-12-05 真机排查确认：iPhone 15 Pro Max（iOS 18.7.8）在启用应用锁时无法在手机的小组件列表找到 GitPulse，但 Mac 能搜索并添加来自该 iPhone 的小组件。移除应用锁后，手机立即可以搜索到。该次包的扩展签名、App Groups、扩展启动及 2D/3D 预览生成均正常；改名、递增构建号及重启未解决问题，无需因此反复重打包或卸载应用。
 
 ## 数据与实现
 
@@ -31,6 +37,6 @@ xcrun simctl launch booted com.chenbitao.gitpulse
 
 本地脚本会为两个 target 统一注入团队。使用 Personal Team 时，默认 `GITPULSE_IOS_WIDGETS=auto` 自动在真机运行中排除小组件及 App Groups，只运行主应用；模拟器继续包含小组件。该变体仅写入忽略提交的本机工程配置，不修改共享 `project.yml`，CI 的完整小组件构建保持不变。付费团队可显式设 `GITPULSE_IOS_WIDGETS=enabled`，详见 [iOS 开发](iOS_DEVELOPMENT.md)。
 
-CI 签名构建需额外提供 `IOS_WIDGET_MOBILE_PROVISION`。脚本校验两个描述文件的应用标识、团队、App Group 和有效期，为扩展安装描述文件并补充导出映射。当前已验证 Android 模拟器和 iOS 17.4 模拟器的小组件，以及 Personal Team 真机主应用的签名、安装与启动；含小组件的真机 App Groups 签名与商店发布尚未验证。
+CI 签名构建需额外提供 `IOS_WIDGET_MOBILE_PROVISION`。脚本校验两个描述文件的应用标识、团队、App Group 和有效期，为扩展安装描述文件并补充导出映射。已验证 Android 模拟器和 iOS 17.4 模拟器的小组件，以及 Personal Team 真机主应用的签名、安装与启动。2026-12-05 另完成含小组件真机包的 App Groups 签名、覆盖安装、主应用启动及小组件预览生成检查；用户确认关闭应用锁后可在 iPhone 搜索到小组件，并已在 Mac 添加成功。真机账号切换与数据同步、商店发布尚未验证。
 
 参考：[Apple App Groups](https://developer.apple.com/documentation/xcode/configuring-app-groups)、[WidgetKit TimelineProvider](https://developer.apple.com/documentation/widgetkit/timelineprovider)、[Android 小组件](https://developer.android.com/develop/ui/views/appwidgets/overview)。

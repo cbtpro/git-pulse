@@ -126,7 +126,7 @@ struct Contributions2DWidget: Widget {
     StaticConfiguration(kind: "GitPulseContributions2D", provider: ContributionProvider()) {
       entry in ContributionWidgetView(entry: entry, mode: "2d")
     }
-    .configurationDisplayName("Contributions · 2D")
+    .configurationDisplayName("GitPulse · 2D")
     .description("GitHub contributions, synced when you open GitPulse.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
@@ -137,7 +137,7 @@ struct Contributions3DWidget: Widget {
     StaticConfiguration(kind: "GitPulseContributions3D", provider: ContributionProvider()) {
       entry in ContributionWidgetView(entry: entry, mode: "3d")
     }
-    .configurationDisplayName("Contributions · 3D")
+    .configurationDisplayName("GitPulse · 3D")
     .description("GitHub contributions, synced when you open GitPulse.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
