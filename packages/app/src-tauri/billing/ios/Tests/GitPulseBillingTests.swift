@@ -41,7 +41,7 @@ final class GitPulseBillingTests: XCTestCase {
     let catalog = try await call("catalog")
     XCTAssertEqual(catalog["available"] as? Bool, true)
     XCTAssertEqual(catalog["productID"] as? String, LifetimeEntitlement.productID)
-    XCTAssertTrue((catalog["displayPrice"] as? String)?.contains("8") == true)
+    XCTAssertTrue((catalog["displayPrice"] as? String)?.contains("12") == true)
   }
   func testPurchaseIsVerifiedAndDoesNotChargeTwice() async throws {
     let session = try prepare()

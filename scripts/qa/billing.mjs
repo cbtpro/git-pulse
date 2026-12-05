@@ -24,7 +24,7 @@ try {
         supported: true,
         entitled: localStorage.getItem("qa-purchased") === "yes",
         available: true,
-        displayPrice: "¥8.00",
+        displayPrice: "¥12.00",
         productID: "com.chenbitao.gitpulse.pro.lifetime",
         outcome: "none",
       });
@@ -131,7 +131,7 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${origin}/#/profile/settings`);
     const card = page.locator("#gp-lifetime-purchase");
-    const purchase = card.getByRole("button", { name: "¥8.00 终身解锁" });
+    const purchase = card.getByRole("button", { name: "¥12.00 终身解锁" });
     await expect(purchase).toBeEnabled();
     const login = (token) =>
       page.evaluate(async (value) => {

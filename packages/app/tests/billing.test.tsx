@@ -46,7 +46,7 @@ const free: PurchaseStatus = {
   supported: true,
   entitled: false,
   available: true,
-  displayPrice: "¥8.00",
+  displayPrice: "¥12.00",
   productID: "com.chenbitao.gitpulse.pro.lifetime",
   outcome: "none",
 };
@@ -223,16 +223,16 @@ it("shows StoreKit's actual localized price, purchases once and offers restore",
   const user = userEvent.setup();
   render(<PremiumCard />);
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "¥8.00 终身解锁" })).toBeTruthy(),
+    expect(screen.getByRole("button", { name: "¥12.00 终身解锁" })).toBeTruthy(),
   );
   vi.mocked(invoke).mockResolvedValueOnce({
     ...free,
     entitled: true,
     outcome: "purchased",
   });
-  await user.click(screen.getByRole("button", { name: "¥8.00 终身解锁" }));
+  await user.click(screen.getByRole("button", { name: "¥12.00 终身解锁" }));
   await screen.findByText("已终身解锁");
-  expect(screen.queryByRole("button", { name: "¥8.00 终身解锁" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "¥12.00 终身解锁" })).toBeNull();
   expect(screen.getByRole("button", { name: "恢复购买" })).toBeTruthy();
 });
 
