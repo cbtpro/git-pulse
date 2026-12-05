@@ -19,7 +19,7 @@ data class WidgetData(val accountId: String?, val username: String?, val languag
     fun emptyMessage() = when(status) {
         "loading" -> text("正在同步贡献", "正在同步貢獻", "Syncing contributions", "貢献を同期中")
         "unavailable" -> text("打开应用重试", "開啟應用程式重試", "Open app to retry", "アプリで再試行")
-        else -> text("打开 GitPulse 登录", "開啟 GitPulse 登入", "Open GitPulse to sign in", "GitPulse でログイン")
+        else -> text("打开码禾登录", "開啟碼禾登入", "Open Mahe to sign in", "Mahe でログイン")
     }
     fun footer(): String {
         val at = updatedAt ?: return text("跟随当前账号", "跟隨目前帳號", "Follows active account", "現在のアカウントと同期")

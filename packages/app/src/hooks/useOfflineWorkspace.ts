@@ -1,3 +1,4 @@
+import { usePremiumAccess } from "../services/billing/LifetimePurchase";
 import { useEffect, useRef, useState } from "react";
 import { TokenManager } from "../services/auth/TokenManager";
 import {
@@ -23,10 +24,11 @@ export function useOfflineSnapshot(
   accountId: string | null,
   document: Omit<CachedDocument, "savedAt"> | null,
 ) {
+  const unlocked = usePremiumAccess("offline");
   const serialized = document ? JSON.stringify(document) : "";
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!accountId || !serialized) return;
+    if (!unlocked || !accountId || !serialized) return;
     let alive = true;
     const timer = window.setTimeout(() => {
       void cacheDocument(accountId, JSON.parse(serialized)).then(
@@ -42,7 +44,7 @@ export function useOfflineSnapshot(
       alive = false;
       clearTimeout(timer);
     };
-  }, [accountId, serialized]);
+  }, [accountId, serialized, unlocked]);
   return error;
 }
 export function useCommentDraft(

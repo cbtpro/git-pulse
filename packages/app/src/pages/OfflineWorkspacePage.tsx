@@ -1,3 +1,5 @@
+import { PremiumCard } from "../components/PremiumCard";
+import { usePremiumAccess } from "../services/billing/LifetimePurchase";
 import { useState } from "react";
 import {
   Alert,
@@ -29,6 +31,7 @@ export function OfflineWorkspacePage({
 }) {
   const { t } = useTranslation(),
     account = useWorkspaceAccount();
+  const unlocked = usePremiumAccess("offline");
   return (
     <div className="gp-page">
       <PageHeader
@@ -36,7 +39,9 @@ export function OfflineWorkspacePage({
         title={t("离线阅读与草稿")}
         description={t("离线副本和草稿仅在本机加密保存，按账号隔离。")}
       />
-      {account.missing ? (
+      {!unlocked ? (
+        <PremiumCard feature="离线工作区" />
+      ) : account.missing ? (
         <Alert type="error" content={t("来源账号已移除，请重新添加账号。")} />
       ) : account.id && account.token ? (
         <OfflineLibrary

@@ -1188,3 +1188,24 @@ body[data-density="compact"] .gp-repo-topics {
 .gp-accounts-card .gp-saved-account:last-child {
   border-bottom: 0;
 }
+
+.gp-premium-card {
+  scroll-margin-top: 90px;
+}
+.gp-premium-card .gp-card-title {
+  flex-wrap: wrap;
+}
+.gp-premium-card p {
+  line-height: 1.7;
+}
+.gp-premium-features {
+  padding-left: 20px;
+  line-height: 2;
+}
+.gp-premium-card .arco-alert,
+.gp-premium-notice {
+  margin-top: 16px;
+}
+.gp-premium-card .gp-inline-actions {
+  flex-wrap: wrap;
+}

@@ -1,3 +1,4 @@
+import { PremiumCard } from "../components/PremiumCard";
 import { WidgetSettingsCard } from "../components/contributions/WidgetSettingsCard";
 import { APP_VERSION } from "../version";
 import { useTranslation } from "../i18n";
@@ -58,6 +59,7 @@ export function SettingsPage({ onShowLogin }: { onShowLogin: () => void }) {
       />
       <div className="gp-settings-layout">
         <div className="gp-settings-main">
+          <PremiumCard />
           <AccountSettingsCard onShowLogin={onShowLogin} />
           <WidgetSettingsCard />
           <Card className="gp-settings-card">
@@ -220,7 +222,7 @@ export function SettingsPage({ onShowLogin }: { onShowLogin: () => void }) {
               <Laptop size={24} />
             </div>
             <h3>{t("专注你的开源日常")}</h3>
-            <p>{t("GitPulse 将项目探索、通知和个人仓库放在同一个工作台。")}</p>
+            <p>{t("码禾将项目探索、通知和个人仓库放在同一个工作台。")}</p>
             <div>
               <span>{t("当前版本")}</span>
               <strong>{APP_VERSION}</strong>

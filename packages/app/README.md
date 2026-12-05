@@ -1,6 +1,6 @@
 # @gitpulse/app
 
-GitPulse 的 React 18 / TypeScript / Arco Design 前端与 Tauri 2 原生应用。覆盖 Web、macOS、Windows、Linux、iOS 和 Android 的开发与打包入口，平台工具及验证边界见 [平台矩阵](../../docs/PLATFORM_GUIDE.md)。
+码禾（Mahe） 的 React 18 / TypeScript / Arco Design 前端与 Tauri 2 原生应用。覆盖 Web、macOS、Windows、Linux、iOS 和 Android 的开发与打包入口，平台工具及验证边界见 [平台矩阵](../../docs/PLATFORM_GUIDE.md)。
 
 ## 启动
 

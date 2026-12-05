@@ -92,8 +92,8 @@ function AppLayoutContent({ onShowLogin }: { onShowLogin: () => void }) {
   const current = trail.at(-1)!;
   const pageTitle = current.literal ? current.label : t(current.label);
   useEffect(() => {
-    document.title = `${pageTitle} · GitPulse`;
-  }, [pageTitle]);
+    document.title = `${pageTitle} · ${t("码禾")}`;
+  }, [pageTitle, t]);
   return (
     <div className="gp-app" onClick={onNavigateLink}>
       <a
@@ -149,7 +149,7 @@ function AppLayoutContent({ onShowLogin }: { onShowLogin: () => void }) {
           <RetainedRoutes
             footer={
               <footer className="gp-footer">
-                <span>{t("GitPulse · 保持与开源世界的连接")}</span>
+                <span>{t("码禾 · 保持与开源世界的连接")}</span>
                 <a href="https://github.com" target="_blank" rel="noreferrer">
                   {t("在 GitHub 继续探索")}
                   <ArrowUpRight size={12} />

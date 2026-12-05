@@ -38,7 +38,7 @@ open class ContributionWidgetProvider : AppWidgetProvider() {
             val muted = if(dark) 0xff9cafa3.toInt() else 0xff61776a.toInt()
             val views = RemoteViews(context.packageName,R.layout.contribution_widget)
             views.setInt(R.id.widget_root,"setBackgroundResource",if(dark) R.drawable.widget_background_dark else R.drawable.widget_background)
-            views.setTextViewText(R.id.widget_account, data.username?.let { "@$it" } ?: "GitPulse")
+            views.setTextViewText(R.id.widget_account, data.username?.let { "@$it" } ?: "Mahe")
             views.setTextColor(R.id.widget_account,foreground)
             views.setImageViewResource(R.id.widget_mode,if(mode=="3d") R.drawable.widget_cube else R.drawable.widget_grid)
             views.setContentDescription(R.id.widget_mode,if(mode=="3d") "3D" else "2D")

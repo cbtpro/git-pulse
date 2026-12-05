@@ -1,7 +1,7 @@
 {
   "name": "@gitpulse/app",
   "version": "0.0.1",
-  "description": "GitPulse Tauri 应用 - Web、iOS、Android、macOS、Windows、Linux 跨平台应用",
+  "description": "码禾（Mahe） Tauri 应用 - Web、iOS、Android、macOS、Windows、Linux 跨平台应用",
   "type": "module",
   "scripts": {
     "dev": "node ../../scripts/dev/platform.mjs dev desktop",

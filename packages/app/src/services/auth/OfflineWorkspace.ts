@@ -1,3 +1,4 @@
+import { hasPremiumAccess } from "../billing/LifetimePurchase";
 import { TokenManager } from "./TokenManager";
 import type { CachedDocument, CommentDraft } from "../../types/workspace";
 export function documentKey(
@@ -27,10 +28,12 @@ export async function cacheDocument(
   accountId: string,
   document: Omit<CachedDocument, "savedAt">,
 ) {
+  // Skip automatic caching silently for free users; existing data is retained.
+  if (!hasPremiumAccess("offline")) return true;
   if (new TextEncoder().encode(JSON.stringify(document)).length > 300_000)
     return false;
   await TokenManager.updateWorkspace(accountId, (current) =>
-    current.offlineEnabled === false
+    !hasPremiumAccess("offline") || current.offlineEnabled === false
       ? current
       : {
           ...current,

@@ -1,3 +1,4 @@
+import { startLifetimePurchaseSync } from "./services/billing/LifetimePurchase";
 import { startContributionWidgetSync } from "./services/widgets/WidgetService";
 import { useTranslation } from "./i18n";
 import { useEffect, useState } from "react";
@@ -40,6 +41,7 @@ export function App() {
       active = false;
     };
   }, [checkAuth]);
+  useEffect(() => startLifetimePurchaseSync(), []);
   useEffect(() => {
     if (ready) return startContributionWidgetSync();
   }, [ready]);

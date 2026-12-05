@@ -1,0 +1,21 @@
+{
+  "identifier": "09D1BA2D",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "8",
+      "familyShareable": false,
+      "internalID": "1000001",
+      "localizations": [
+        { "description": "一次购买，永久解锁桌面小组件、多账号和离线工作区。", "displayName": "码禾终身版", "locale": "zh_CN" },
+        { "description": "Unlock widgets, multiple accounts and the offline workspace. One-time purchase.", "displayName": "Mahe Lifetime", "locale": "en_US" }
+      ],
+      "productID": "com.chenbitao.gitpulse.pro.lifetime",
+      "referenceName": "Mahe Pro Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": { "_failTransactionsEnabled": false, "_locale": "zh_CN", "_storefront": "CHN" },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}

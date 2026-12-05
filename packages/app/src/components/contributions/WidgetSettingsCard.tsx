@@ -1,3 +1,5 @@
+import { PremiumNotice } from "../PremiumCard";
+import { usePremiumAccess } from "../../services/billing/LifetimePurchase";
 import { Alert, Button, Card, Message } from "@arco-design/web-react";
 import { Boxes, Grid2X2, PanelsTopLeft, RefreshCw } from "lucide-react";
 import { useTranslation } from "../../i18n";
@@ -11,8 +13,10 @@ import {
 export function WidgetSettingsCard() {
   const { t, i18n } = useTranslation();
   const widget = useWidgetStore();
+  const unlocked = usePremiumAccess("widgets");
   const loggedIn = useAuthStore((state) => state.isLoggedIn);
   if (!widget.supported) return null;
+  if (!unlocked) return <PremiumNotice feature="桌面贡献小组件" />;
   const add = async (mode: "2d" | "3d") => {
     try {
       const accepted = await pinContributionWidget(mode);
@@ -20,7 +24,7 @@ export function WidgetSettingsCard() {
         t(
           accepted
             ? "请在系统面板中确认添加小组件。"
-            : "请长按桌面，在小组件列表中找到 GitPulse。",
+            : "请长按桌面，在小组件列表中找到码禾。",
         ),
       );
     } catch {
@@ -82,7 +86,7 @@ export function WidgetSettingsCard() {
       {widget.available && (
         <p>
           {t(
-            "长按桌面，在小组件列表中找到 GitPulse，选择 2D 或 3D。点击小组件可打开应用。",
+            "长按桌面，在小组件列表中找到码禾，选择 2D 或 3D。点击小组件可打开应用。",
           )}
         </p>
       )}

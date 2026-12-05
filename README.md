@@ -1,4 +1,6 @@
-# GitPulse
+# 码禾（Mahe）
+
+中文应用名为「码禾」，英文名为 **Mahe**。为保持已有安装、认证数据和购买记录兼容，内部包名、Bundle ID、App Group、内购产品 ID 及本地存储键继续沿用 `gitpulse` 标识。
 
 使用 Tauri 2、React 18、TypeScript 和 Arco Design 构建的 GitHub 客户端，采用 pnpm workspace 管理 Web、桌面与移动应用的共享源码。
 

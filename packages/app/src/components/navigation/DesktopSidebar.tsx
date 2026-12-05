@@ -25,7 +25,7 @@ export function DesktopSidebar({
   const destination = useTabDestination();
   return (
     <aside className="gp-sidebar">
-      <a className="gp-brand-link" href="#/" aria-label={t("GitPulse 概览")}>
+      <a className="gp-brand-link" href="#/" aria-label={t("码禾概览")}>
         <Brand />
       </a>
       <div className="gp-nav-caption">{t("工作台")}</div>
@@ -72,7 +72,7 @@ export function DesktopSidebar({
           <ArrowUpRight size={13} />
         </a>
         <div className="gp-sidebar-version">
-          GitPulse <span>v{APP_VERSION}</span>
+          {t("码禾")} <span>v{APP_VERSION}</span>
         </div>
       </div>
     </aside>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GitPulse",
+  "productName": "Mahe",
   "version": "0.0.1",
   "identifier": "com.chenbitao.gitpulse",
   "build": {
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Git Pulse",
+        "title": "Mahe",
         "width": 800,
         "height": 600
       }
@@ -26,7 +26,8 @@
     "active": true,
     "targets": "all",
     "iOS": {
-      "minimumSystemVersion": "17.4"
+      "minimumSystemVersion": "17.4",
+      "bundleVersion": "4"
     },
     "icon": [
       "icons/32x32.png",

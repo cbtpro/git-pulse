@@ -26,7 +26,7 @@ export function LoginModal({
       visible={isOpen}
       onCancel={close}
       footer={null}
-      title={<span className="gp-sr-only">{t("登录 GitPulse")}</span>}
+      title={<span className="gp-sr-only">{t("登录码禾")}</span>}
       closable={false}
       maskClosable={false}
       unmountOnExit

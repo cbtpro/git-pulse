@@ -13,7 +13,8 @@ export function Brand() {
         />
       </span>
       <span className="gp-brand-name">
-        GitPulse<span>{t("YOUR GITHUB WORKSPACE")}</span>
+        {t("码禾")}
+        <span>{t("YOUR GITHUB WORKSPACE")}</span>
       </span>
     </div>
   );

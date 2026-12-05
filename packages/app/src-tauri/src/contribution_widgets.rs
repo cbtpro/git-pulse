@@ -83,6 +83,10 @@ pub async fn contribution_widget_status(_app: tauri::AppHandle) -> Result<Widget
 #[tauri::command]
 pub async fn sync_contribution_widget(_app: tauri::AppHandle, snapshot: WidgetSnapshot) -> Result<(), String> {
     snapshot.validate()?;
+    #[cfg(target_os = "ios")]
+    if snapshot.status != "signedOut" && !crate::billing::ios_unlocked() {
+        return Err("Lifetime purchase required for contribution widgets".into());
+    }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let payload = serde_json::to_string(&snapshot).map_err(|_| "Cannot encode widget snapshot")?;
     #[cfg(target_os = "android")]

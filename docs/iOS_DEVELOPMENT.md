@@ -110,13 +110,13 @@ pnpm build:ios --signed --export-method debugging 2>&1 | tee "$GITPULSE_TEST_DIR
 该命令自动构建前端和 ARM64 原生应用，无需额外启动 `pnpm dev:web` 或 `pnpm dev:ios`。确认构建成功后归档实际导出的 IPA：
 
 ```bash
-cp packages/app/src-tauri/gen/apple/build/arm64/GitPulse.ipa "$GITPULSE_TEST_DIR/GitPulse.ipa"
+cp packages/app/src-tauri/gen/apple/build/arm64/Mahe.ipa "$GITPULSE_TEST_DIR/Mahe.ipa"
 (
   cd "$GITPULSE_TEST_DIR" || exit 1
-  shasum -a 256 GitPulse.ipa > SHA256SUMS.txt
+  shasum -a 256 Mahe.ipa > SHA256SUMS.txt
 )
-ditto -x -k "$GITPULSE_TEST_DIR/GitPulse.ipa" "$GITPULSE_TEST_DIR/unpacked"
-GITPULSE_TEST_APP="$GITPULSE_TEST_DIR/unpacked/Payload/GitPulse.app"
+ditto -x -k "$GITPULSE_TEST_DIR/Mahe.ipa" "$GITPULSE_TEST_DIR/unpacked"
+GITPULSE_TEST_APP="$GITPULSE_TEST_DIR/unpacked/Payload/Mahe.app"
 codesign --verify --deep --strict "$GITPULSE_TEST_APP"
 ```
 
@@ -141,7 +141,7 @@ openssl x509 -inform DER -in "$GITPULSE_TEST_DIR/signer0" -noout -enddate
 
 应用标识变更后，新包不会覆盖旧标识的安装或自动迁移登录信息，需使用新标识的描述文件重新签名。迁移范围见[应用标识](DEVELOPMENT.md#应用标识)。
 
-同时记录是否包含 `Payload/GitPulse.app/PlugIns/GitPulseWidgetsExtension.appex`。`GITPULSE_IOS_WIDGETS=auto` 在本机识别为 Personal Team 的真机构建中会关闭小组件；交付说明必须写明该包的小组件状态。需要验证小组件时，按前文配置支持 App Groups 的团队和描述文件后重新构建。
+同时记录是否包含 `Payload/Mahe.app/PlugIns/GitPulseWidgetsExtension.appex`。`GITPULSE_IOS_WIDGETS=auto` 在本机识别为 Personal Team 的真机构建中会关闭小组件；交付说明必须写明该包的小组件状态。需要验证小组件时，按前文配置支持 App Groups 的团队和描述文件后重新构建。
 
 ### 3. 覆盖安装、启动并确认运行
 

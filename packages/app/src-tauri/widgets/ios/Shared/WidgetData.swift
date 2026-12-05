@@ -32,7 +32,7 @@ struct ContributionSnapshot: Codable {
     case "loading": return text("正在同步贡献", "正在同步貢獻", "Syncing contributions", "貢献を同期中")
     case "unavailable": return text("打开应用重试", "開啟應用程式重試", "Open app to retry", "アプリで再試行")
     default:
-      return text("打开 GitPulse 登录", "開啟 GitPulse 登入", "Open GitPulse to sign in", "GitPulse でログイン")
+      return text("打开码禾登录", "開啟碼禾登入", "Open Mahe to sign in", "Mahe でログイン")
     }
   }
   func footer(at date: Date) -> String {
@@ -66,7 +66,7 @@ struct ContributionSnapshot: Codable {
       }
     }
     return ContributionSnapshot(
-      version: 1, accountId: "preview", username: "GitPulse", language: empty().language,
+      version: 1, accountId: "preview", username: "Mahe", language: empty().language,
       status: "ready", updatedAt: Date().timeIntervalSince1970 * 1000,
       total: days.reduce(0) { $0 + $1.count }, weeks: 53, days: days)
   }

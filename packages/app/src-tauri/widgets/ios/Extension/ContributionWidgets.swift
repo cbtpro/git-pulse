@@ -4,22 +4,31 @@ import WidgetKit
 struct ContributionEntry: TimelineEntry {
   let date: Date
   let snapshot: ContributionSnapshot
+  var unlocked: Bool = true
 }
 struct ContributionProvider: TimelineProvider {
   func placeholder(in context: Context) -> ContributionEntry {
     ContributionEntry(date: .now, snapshot: .preview())
   }
   func getSnapshot(in context: Context, completion: @escaping (ContributionEntry) -> Void) {
-    completion(
-      ContributionEntry(date: .now, snapshot: context.isPreview ? .preview() : WidgetShared.read()))
+    if context.isPreview {
+      completion(ContributionEntry(date: .now, snapshot: .preview()))
+    } else {
+      Task {
+        let unlocked = await LifetimeEntitlement.current()
+        completion(ContributionEntry(date: .now, snapshot: unlocked ? WidgetShared.read() : .empty(), unlocked: unlocked))
+      }
+    }
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<ContributionEntry>) -> Void)
   {
     // Refresh labels from shared data only; the widget has no credentials or network client.
-    completion(
-      Timeline(
-        entries: [ContributionEntry(date: .now, snapshot: WidgetShared.read())],
+    Task {
+      let unlocked = await LifetimeEntitlement.current()
+      completion(Timeline(
+        entries: [ContributionEntry(date: .now, snapshot: unlocked ? WidgetShared.read() : .empty(), unlocked: unlocked)],
         policy: .after(Date().addingTimeInterval(1800))))
+    }
   }
 }
 struct ContributionWidgetView: View {
@@ -53,7 +62,7 @@ struct ContributionWidgetView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(data.username.map { "@\($0)" } ?? "GitPulse").font(
+        Text(data.username.map { "@\($0)" } ?? "Mahe").font(
           .system(size: 13, weight: .semibold)
         ).lineLimit(1)
         Spacer(minLength: 4)
@@ -100,7 +109,7 @@ struct ContributionWidgetView: View {
               "直近\(visibleWeeks)週間の貢献"))
       } else {
         Spacer(minLength: 0)
-        Text(data.emptyMessage).font(.system(size: 12)).foregroundStyle(.secondary)
+        Text(entry.unlocked ? data.emptyMessage : data.text("打开码禾终身解锁", "開啟碼禾終身解鎖", "Open Mahe to unlock", "Mahe で買い切り解除")).font(.system(size: 12)).foregroundStyle(.secondary)
           .multilineTextAlignment(.center).frame(maxWidth: .infinity)
         Spacer(minLength: 0)
       }
@@ -126,8 +135,8 @@ struct Contributions2DWidget: Widget {
     StaticConfiguration(kind: "GitPulseContributions2D", provider: ContributionProvider()) {
       entry in ContributionWidgetView(entry: entry, mode: "2d")
     }
-    .configurationDisplayName("GitPulse · 2D")
-    .description("GitHub contributions, synced when you open GitPulse.")
+    .configurationDisplayName("Mahe · 2D")
+    .description("GitHub contributions, synced when you open Mahe.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
   }
@@ -137,8 +146,8 @@ struct Contributions3DWidget: Widget {
     StaticConfiguration(kind: "GitPulseContributions3D", provider: ContributionProvider()) {
       entry in ContributionWidgetView(entry: entry, mode: "3d")
     }
-    .configurationDisplayName("GitPulse · 3D")
-    .description("GitHub contributions, synced when you open GitPulse.")
+    .configurationDisplayName("Mahe · 3D")
+    .description("GitHub contributions, synced when you open Mahe.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
   }

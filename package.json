@@ -1,7 +1,7 @@
 {
   "name": "gitpulse-monorepo",
   "version": "0.0.1",
-  "description": "GitPulse - 跨平台 GitHub 管理工具 (Monorepo 版本)",
+  "description": "码禾（Mahe） - 跨平台 GitHub 管理工具 (Monorepo 版本)",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -58,7 +58,9 @@
     "test:repository-public:live": "node scripts/qa/repository-public-live.mjs",
     "test:repository-reader": "node scripts/qa/repository-reader.mjs",
     "test:repository-commits": "node scripts/qa/repository-commits.mjs",
-    "test:session-duration": "node scripts/qa/session-duration.mjs"
+    "test:session-duration": "node scripts/qa/session-duration.mjs",
+    "test:billing:native": "node scripts/qa/billing-native.mjs",
+    "test:billing:browser": "node scripts/qa/billing.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

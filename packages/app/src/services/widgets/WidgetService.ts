@@ -1,3 +1,4 @@
+import { hasPremiumAccess, useBillingStore } from "../billing/LifetimePurchase";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { useAuthStore } from "../../stores/authStore";
@@ -52,7 +53,11 @@ export function startContributionWidgetSync() {
       const changed = () => {
         const auth = useAuthStore.getState();
         const account =
-          auth.isLoggedIn && auth.token && auth.activeAccountId && auth.username
+          hasPremiumAccess("widgets") &&
+          auth.isLoggedIn &&
+          auth.token &&
+          auth.activeAccountId &&
+          auth.username
             ? {
                 id: auth.activeAccountId,
                 username: auth.username,
@@ -61,6 +66,15 @@ export function startContributionWidgetSync() {
             : null;
         void sync.setAccount(account, usePreferencesStore.getState().language);
       };
+      stop.push(
+        useBillingStore.subscribe((next, previous) => {
+          if (
+            next.entitled !== previous.entitled ||
+            next.ready !== previous.ready
+          )
+            changed();
+        }),
+      );
       stop.push(
         useAuthStore.subscribe((next, previous) => {
           if (

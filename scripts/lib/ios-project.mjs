@@ -107,7 +107,7 @@ export async function prepareLocalIOSProject(args, env, mode) {
       '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n');
     // Xcode may retain an embedded extension after removing its copy phase.
     for (const arch of simulator ? ["arm64-sim", "x86_64"] : ["arm64"])
-      rmSync(join(apple, "build", arch, "GitPulse.app/PlugIns/GitPulseWidgetsExtension.appex"), { recursive: true, force: true });
+      rmSync(join(apple, "build", arch, "Mahe.app/PlugIns/GitPulseWidgetsExtension.appex"), { recursive: true, force: true });
   }
   writeFileSync(local, JSON.stringify(spec, null, 2) + "\n");
   const result = await run("xcodegen", ["generate", "--spec", local], { cwd: apple, env });

@@ -77,7 +77,9 @@ it("switches the live app through four languages and restores the saved choice",
         .getAttribute("aria-checked"),
     ).toBe("true");
     expect(document.documentElement.lang).toBe(language);
-    expect(document.title).toBe(`${heading} · GitPulse`);
+    expect(document.title).toBe(
+      `${heading} · ${language === "zh-CN" ? "码禾" : language === "zh-TW" ? "碼禾" : "Mahe"}`,
+    );
     expect(
       JSON.parse(localStorage.getItem("gitpulse-preferences")!).state.language,
     ).toBe(language);

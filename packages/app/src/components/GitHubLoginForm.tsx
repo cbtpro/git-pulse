@@ -299,7 +299,7 @@ export function GitHubLoginForm({ onLoginSuccess }: GitHubLoginFormProps) {
       <p className="gp-login-privacy">
         <ShieldCheck size={17} />
         <span>
-          {t("凭证仅保存在本机，用于访问 GitHub。GitPulse 不收集账号密码。")}
+          {t("凭证仅保存在本机，用于访问 GitHub。码禾不收集账号密码。")}
         </span>
       </p>
     </div>

@@ -1,4 +1,8 @@
 import {
+  hasPremiumAccess,
+  PremiumRequiredError,
+} from "../billing/LifetimePurchase";
+import {
   normalizeWorkspace,
   type AccountWorkspace,
 } from "../../types/workspace";
@@ -138,7 +142,10 @@ export class TokenManager {
     const account = this.vault.accounts.find((account) => account.id === id);
     // Retain workspace data for reauthorization, but never expose expired credentials.
     return account
-      ? this.isSessionExpired(account)
+      ? this.isSessionExpired(account) ||
+        (!hasPremiumAccess("accounts") &&
+          account.id !== this.vault.activeId &&
+          this.vault.accounts.length > 1)
         ? { ...account, token: "" }
         : account
       : null;
@@ -382,6 +389,16 @@ export class TokenManager {
             item.id === id ||
             item.username.toLowerCase() === username.toLowerCase(),
         );
+        if (
+          !hasPremiumAccess("accounts") &&
+          latest.accounts.length > 0 &&
+          (!existing ||
+            (latest.activeId !== null && latest.activeId !== existing.id))
+        )
+          throw new PremiumRequiredError(
+            "accounts",
+            "多个账号需要终身版，请先解锁或移除其他账号。",
+          );
         const days =
           latest.sessionDurationDays !== undefined &&
           validSessionDays(latest.sessionDurationDays)

@@ -1,3 +1,5 @@
+import { PremiumNotice } from "./PremiumCard";
+import { usePremiumAccess } from "../services/billing/LifetimePurchase";
 import { Alert, Avatar, Button, Card, Tag } from "@arco-design/web-react";
 import {
   ArrowRightLeft,
@@ -19,6 +21,7 @@ export function AccountSettingsCard({
   onShowLogin: () => void;
 }) {
   const { t } = useTranslation();
+  const multipleAccounts = usePremiumAccess("accounts");
   const {
     accounts,
     activeAccountId,
@@ -39,7 +42,7 @@ export function AccountSettingsCard({
         <Button
           type="primary"
           icon={<UserPlus size={16} />}
-          disabled={isLoading}
+          disabled={isLoading || (!multipleAccounts && accounts.length > 0)}
           onClick={onShowLogin}
         >
           {t("添加账号")}
@@ -71,7 +74,9 @@ export function AccountSettingsCard({
                   <strong>{account.profile?.name || account.username}</strong>
                   <span>@{account.username}</span>
                   <small>
-                    {TokenManager.isSessionExpired(account) && <>{t("本地认证已过期，请重新登录")} · </>}
+                    {TokenManager.isSessionExpired(account) && (
+                      <>{t("本地认证已过期，请重新登录")} · </>
+                    )}
                     {account.mode === "oauth"
                       ? t("GitHub 浏览器授权")
                       : "Personal Access Token"}
@@ -93,7 +98,7 @@ export function AccountSettingsCard({
                   ) : (
                     <Button
                       icon={<ArrowRightLeft size={15} />}
-                      disabled={isLoading}
+                      disabled={isLoading || (!multipleAccounts && accounts.length > 1)}
                       onClick={() => void switchAccount(account.id)}
                       aria-label={t("切换到 {{username}}", {
                         username: account.username,
@@ -122,6 +127,7 @@ export function AccountSettingsCard({
       ) : (
         <p className="gp-account-empty">{t("尚未连接账号")}</p>
       )}
+      {!multipleAccounts && <PremiumNotice feature="多账号" />}
       <SessionSettings />
       <p className="gp-account-security">
         <ShieldCheck size={16} />

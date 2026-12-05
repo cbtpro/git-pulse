@@ -101,7 +101,7 @@ try {
   await sharp(master).resize(192).webp({ lossless: true }).toFile(join(web, "brand.webp"));
   cpSync(join(baseOutput, "icon.ico"), join(app, "public/favicon.ico"));
   writeFileSync(join(app, "public/site.webmanifest"), JSON.stringify({
-    id: "./", name: "GitPulse", short_name: "GitPulse", start_url: "./",
+    id: "./", name: "码禾", short_name: "码禾", start_url: "./",
     scope: "./", display: "standalone", background_color: background,
     theme_color: background,
     icons: [192, 512].map((size) => ({

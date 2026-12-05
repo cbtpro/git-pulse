@@ -1,3 +1,8 @@
+import {
+  hasPremiumAccess,
+  PremiumRequiredError,
+  useBillingStore,
+} from "../services/billing/LifetimePurchase";
 import { clearGitHubRequestState } from "../services/github/GitHubService";
 import { create } from "zustand";
 import { waitForAuthorizationForeground } from "../services/auth/AuthorizationLifecycle";
@@ -196,6 +201,11 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       });
       return true;
     } catch (error) {
+      if (error instanceof PremiumRequiredError && mode === "oauth") {
+        // A paid-feature rejection is final for this attempt. Do not leave an
+        // exchanged OAuth token for foreground recovery to retry forever.
+        await TokenManager.clearPendingAuthorization().catch(() => undefined);
+      }
       if (!controller.signal.aborted) {
         if (restoring) set(signedOut);
         set({ error: errorMessage(error) });
@@ -218,6 +228,12 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       }
     }
   };
+  useBillingStore.subscribe((next, previous) => {
+    if (next.entitled !== previous.entitled || next.ready !== previous.ready) {
+      clearGitHubRequestState();
+      set({ accounts: TokenManager.getAccounts() });
+    }
+  });
   TokenManager.observeExternalChanges(() => {
     const current = get();
     const saved = current.activeAccountId
@@ -282,6 +298,14 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       );
     },
     switchAccount: async (id) => {
+      if (
+        !hasPremiumAccess("accounts") &&
+        get().activeAccountId !== id &&
+        get().activeAccountId !== null
+      ) {
+        set({ error: "多个账号需要终身版，请先解锁或移除其他账号。" });
+        return false;
+      }
       const account = TokenManager.getAccount(id);
       if (!account) return false;
       if (TokenManager.isSessionExpired(account)) {

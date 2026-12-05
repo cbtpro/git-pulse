@@ -103,7 +103,7 @@ export function CustomizePins({
     >
       <p className="gp-pins-note" id={`${id}-note`}>
         {t(
-          "最多选择 6 个 Repo 或 Gist。修改仅保存在此设备的 GitPulse，不会同步到 GitHub 个人主页。",
+          "最多选择 6 个 Repo 或 Gist。修改仅保存在此设备的码禾，不会同步到 GitHub 个人主页。",
         )}
         {username && (
           <a
