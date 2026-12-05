@@ -1,9 +1,11 @@
+mod vault_crypto;
 #[cfg(target_os = "android")]
 mod android_tls;
 mod github_oauth;
 mod github_downloads;
 mod contribution_widgets;
 mod billing;
+mod apple_sign_in;
 mod safe_area;
 mod mobile_navigation;
 mod secure_storage;
@@ -41,6 +43,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             billing::lifetime_purchase,
+            apple_sign_in::apple_sign_in,
             contribution_widgets::contribution_widget_status,
             contribution_widgets::sync_contribution_widget,
             contribution_widgets::pin_contribution_widget,

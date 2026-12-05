@@ -1,3 +1,4 @@
+import { AppleAccountCard } from "../components/AppleAccountCard";
 import { PremiumCard } from "../components/PremiumCard";
 import { WidgetSettingsCard } from "../components/contributions/WidgetSettingsCard";
 import { APP_VERSION } from "../version";
@@ -59,6 +60,7 @@ export function SettingsPage({ onShowLogin }: { onShowLogin: () => void }) {
       />
       <div className="gp-settings-layout">
         <div className="gp-settings-main">
+          <AppleAccountCard />
           <PremiumCard />
           <AccountSettingsCard onShowLogin={onShowLogin} />
           <WidgetSettingsCard />

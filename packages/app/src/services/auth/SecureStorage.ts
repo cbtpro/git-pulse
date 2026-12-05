@@ -1,13 +1,33 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
+import {
+  decryptVault,
+  encryptVault,
+  VAULT_ALGORITHM,
+  VAULT_KEY_SIZE,
+} from "./VaultCrypto";
+
 const DATABASE = "gitpulse-secure-storage";
 const STORE = "vault";
 const AAD = new TextEncoder().encode("gitpulse/auth-vault/v1");
-interface Envelope {
+interface LegacyEnvelope {
   version: 1;
   iv: Uint8Array<ArrayBuffer>;
   ciphertext: ArrayBuffer;
 }
+
+interface NationalEnvelope {
+  version: 2;
+  algorithm: typeof VAULT_ALGORITHM;
+  iv: Uint8Array<ArrayBuffer>;
+  ciphertext: ArrayBuffer;
+  tag: Uint8Array<ArrayBuffer>;
+  wrappedKey: { iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer };
+}
+type Envelope = LegacyEnvelope | NationalEnvelope;
+const WRAP_AAD = new TextEncoder().encode(
+  "gitpulse/auth-vault/v2/SM4-CBC-HMAC-SM3/key-wrap",
+);
 
 // Android uses the WebView’s non-exportable Web Crypto key; the Rust keyring backend supports desktop and iOS.
 function usesSystemVault() {
@@ -60,26 +80,84 @@ async function decrypt(
   session: Envelope | undefined,
 ): Promise<string | null> {
   if (!session) return null;
-  if (!key || session.version !== 1 || session.iv.byteLength !== 12)
-    throw new Error("加密账号数据已损坏，无法读取");
   try {
-    return new TextDecoder().decode(
+    if (!key) throw new Error("missing key");
+    if (session.version === 1) {
+      if (session.iv.byteLength !== 12) throw new Error("invalid nonce");
+      return new TextDecoder("utf-8", { fatal: true }).decode(
+        await cryptoProvider().subtle.decrypt(
+          { name: "AES-GCM", iv: session.iv, additionalData: AAD },
+          key,
+          session.ciphertext,
+        ),
+      );
+    }
+    if (
+      session.version !== 2 ||
+      session.algorithm !== VAULT_ALGORITHM ||
+      session.wrappedKey.iv.byteLength !== 12
+    )
+      throw new Error("invalid envelope");
+    const rawKey = new Uint8Array(
       await cryptoProvider().subtle.decrypt(
-        { name: "AES-GCM", iv: session.iv, additionalData: AAD },
+        {
+          name: "AES-GCM",
+          iv: session.wrappedKey.iv,
+          additionalData: WRAP_AAD,
+        },
         key,
-        session.ciphertext,
+        session.wrappedKey.ciphertext,
       ),
     );
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(
+        decryptVault(rawKey, session.iv, session.ciphertext, session.tag),
+      );
+    } finally {
+      rawKey.fill(0);
+    }
   } catch {
     throw new Error("加密账号数据校验失败，无法读取");
   }
 }
+async function encrypt(
+  key: CryptoKey,
+  value: string,
+): Promise<NationalEnvelope> {
+  const provider = cryptoProvider();
+  const rawKey = provider.getRandomValues(new Uint8Array(VAULT_KEY_SIZE));
+  try {
+    const iv = provider.getRandomValues(new Uint8Array(16));
+    const encrypted = encryptVault(rawKey, iv, new TextEncoder().encode(value));
+    const wrapIv = provider.getRandomValues(new Uint8Array(12));
+    const wrapped = await provider.subtle.encrypt(
+      { name: "AES-GCM", iv: wrapIv, additionalData: WRAP_AAD },
+      key,
+      rawKey,
+    );
+    return {
+      version: 2,
+      algorithm: VAULT_ALGORITHM,
+      iv,
+      ...encrypted,
+      wrappedKey: { iv: wrapIv, ciphertext: wrapped },
+    };
+  } finally {
+    rawKey.fill(0);
+  }
+}
+
 export const SecureStorage = {
   async read(): Promise<string | null> {
     if (usesSystemVault()) return invoke<string | null>("read_auth_vault");
     const db = await openDatabase();
     try {
       const value = await snapshot(db);
+      if (value.session?.version === 1) {
+        // update() re-reads under revision control, so migration cannot overwrite
+        // a concurrent logout or account change with this stale snapshot.
+        return await SecureStorage.update((current) => current);
+      }
       return await decrypt(value.key, value.session);
     } finally {
       db.close();
@@ -114,7 +192,8 @@ export const SecureStorage = {
           ? null
           : await decrypt(stored.key, stored.session);
         const value = transform(current);
-        if (!replace && value === current) return value;
+        if (!replace && value === current && stored.session?.version !== 1)
+          return value;
         let key = stored.key,
           session: Envelope | undefined;
         if (value !== null) {
@@ -123,13 +202,9 @@ export const SecureStorage = {
             false,
             ["encrypt", "decrypt"],
           );
-          const iv = cryptoProvider().getRandomValues(new Uint8Array(12));
-          const ciphertext = await cryptoProvider().subtle.encrypt(
-            { name: "AES-GCM", iv, additionalData: AAD },
-            key,
-            new TextEncoder().encode(value),
-          );
-          session = { version: 1, iv, ciphertext };
+          // The non-exportable Web Crypto key wraps fresh SM4/HMAC keys.
+          // Never persist plaintext national-crypto key material in IndexedDB.
+          session = await encrypt(key, value);
         }
         const tx = db.transaction(STORE, "readwrite"),
           done = transactionDone(tx);

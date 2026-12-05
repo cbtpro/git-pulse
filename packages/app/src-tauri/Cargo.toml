@@ -23,7 +23,12 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "form", "rustls", "system-proxy"] }
+# AES is retained only to decrypt and migrate GPV1 vaults.
 aes-gcm = "0.10"
+sm4 = { version = "=0.5.1", features = ["zeroize"] }
+cbc = { version = "=0.1.2", features = ["alloc", "zeroize"] }
+hmac = "=0.12.1"
+sm3 = "=0.4.2"
 zeroize = "1"
 keyring = { version = "3.6.3", default-features = false }
 

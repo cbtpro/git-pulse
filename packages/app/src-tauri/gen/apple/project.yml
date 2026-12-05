@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.9"
     GITPULSE_APP_GROUP: group.com.chenbitao.gitpulse
     MARKETING_VERSION: "0.0.1"
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "6"
 configs:
   debug: debug
   release: release
@@ -36,6 +36,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: ../../apple-sign-in/ios
+        excludes: ["Tests"]
       - path: ../../billing/ios/Host
       - path: ../../billing/ios/Shared
       - path: ../../widgets/ios/Host
@@ -56,6 +58,7 @@ targets:
     info:
       path: gitpulse_iOS/Info.plist
       properties:
+        ITSAppUsesNonExemptEncryption: true
         CFBundleDisplayName: 码禾
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
@@ -76,6 +79,7 @@ targets:
       path: gitpulse_iOS/gitpulse_iOS.entitlements
       properties:
         com.apple.security.application-groups: ["$(GITPULSE_APP_GROUP)"]
+        com.apple.developer.applesignin: [Default]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -102,6 +106,7 @@ targets:
       - sdk: Security.framework
       - sdk: UIKit.framework
       - sdk: WebKit.framework
+      - sdk: AuthenticationServices.framework
       - sdk: StoreKit.framework
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework

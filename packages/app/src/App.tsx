@@ -1,3 +1,4 @@
+import { startAppleSignInSync } from "./services/apple/AppleSignIn";
 import { startLifetimePurchaseSync } from "./services/billing/LifetimePurchase";
 import { startContributionWidgetSync } from "./services/widgets/WidgetService";
 import { useTranslation } from "./i18n";
@@ -42,6 +43,7 @@ export function App() {
     };
   }, [checkAuth]);
   useEffect(() => startLifetimePurchaseSync(), []);
+  useEffect(() => startAppleSignInSync(), []);
   useEffect(() => {
     if (ready) return startContributionWidgetSync();
   }, [ready]);

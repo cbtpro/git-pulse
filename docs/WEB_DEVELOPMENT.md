@@ -47,4 +47,4 @@ GitHub API 权限和额度仍按当前账号生效；部分下载地址受到浏
 - `/api/github/login/device/code` → `https://github.com/login/device/code`
 - `/api/github/login/oauth/access_token` → `https://github.com/login/oauth/access_token`
 
-浏览器使用不可导出的 AES-GCM 密钥与 IndexedDB 保存加密账号库；必须使用 HTTPS 或 localhost。清除站点数据会删除本地账号、历史记录、pins 与工作区缓存。网页版不能替代原生钥匙串、状态栏和签名验证。
+浏览器使用 SM4-CBC 加密、HMAC-SM3 校验账号库；不可导出的 Web Crypto AES-GCM 密钥仅用于保护随机生成的国密密钥，密文保存在 IndexedDB。旧版 AES 账号库首次读取时自动迁移；必须使用 HTTPS 或 localhost。清除站点数据会删除本地账号、历史记录、pins 与工作区缓存。网页版不能替代原生钥匙串、状态栏和签名验证。

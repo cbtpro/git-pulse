@@ -814,5 +814,20 @@
   "多个账号需要终身版，请先解锁或移除其他账号。": "Multiple accounts require Lifetime. Unlock it or remove other accounts first.",
   "多账号": "Multiple accounts",
   "离线工作区": "Offline workspace",
-  "码禾": "Mahe"
+  "码禾": "Mahe",
+  "使用 Apple 登录": "Sign in with Apple",
+  "码禾账号": "Mahe account",
+  "使用 Apple 登录码禾，再单独连接 GitHub。": "Sign in to Mahe with Apple, then connect GitHub separately.",
+  "Apple 登录身份仅保存在本机，不会自动获得 GitHub 权限，也不会同步账号数据。": "Your Apple identity stays on this device. It does not grant GitHub access or sync account data.",
+  "Apple 用户": "Apple user",
+  "已使用 Apple 登录": "Signed in with Apple",
+  "退出 Apple 登录": "Sign out of Apple login",
+  "删除本机账号": "Delete account on this device",
+  "退出 Apple 登录不会删除已连接的 GitHub 账号。": "Signing out of Apple login keeps your connected GitHub accounts.",
+  "Apple 登录未完成，请检查网络和系统 Apple 账号后重试。": "Apple sign-in could not finish. Check your connection and system Apple Account, then try again.",
+  "本机账号、GitHub 凭证、离线副本和草稿已删除。请在系统设置的 Apple 账号 → 使用 Apple 登录中选择码禾，停止使用 Apple 登录。App Store 购买记录仍可恢复。": "Your local account, GitHub credentials, offline copies and drafts have been deleted. In Settings → Apple Account → Sign in with Apple, select Mahe and stop using Sign in with Apple. App Store purchases can still be restored.",
+  "管理 Apple 授权": "Manage Apple authorization",
+  "无法打开 Apple 账号页面，请在系统设置中管理授权。": "Could not open your Apple Account page. Manage authorization in system Settings.",
+  "确认删除本机账号": "Delete local account permanently",
+  "此操作会删除本机的 Apple 身份、所有 GitHub 凭证、离线副本及草稿，无法撤销。不会删除 GitHub 网站上的账号或仓库，也不会取消 App Store 购买。": "This permanently deletes your Apple identity, all GitHub credentials, offline copies and drafts from this device. It does not delete accounts or repositories on GitHub or cancel App Store purchases."
 }

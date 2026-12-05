@@ -3,6 +3,7 @@ import { Avatar, Button } from "@arco-design/web-react";
 import { ArrowUpRight, UserRound } from "lucide-react";
 import { Navigate, Route, useNavigate } from "react-router-dom";
 import { lazy, useEffect } from "react";
+import { useAppleAccount } from "../../services/apple/AppleSignIn";
 import { useAuthStore } from "../../stores/authStore";
 import { PROFILE_SETTINGS_PATH } from "../../types/navigation";
 import { DesktopSidebar } from "../navigation/DesktopSidebar";
@@ -85,6 +86,7 @@ export function AppLayout({ onShowLogin }: { onShowLogin: () => void }) {
 function AppLayoutContent({ onShowLogin }: { onShowLogin: () => void }) {
   const { t } = useTranslation();
   const { isLoggedIn, userProfile, activeAccountId } = useAuthStore();
+  const appleProfile = useAppleAccount((state) => state.profile);
   const navigate = useNavigate();
   const destination = usePageDestination();
   const onNavigateLink = useAppLinkNavigation();
@@ -133,6 +135,15 @@ function AppLayoutContent({ onShowLogin }: { onShowLogin: () => void }) {
                   <img src={userProfile.avatar_url} alt="" />
                 </Avatar>
                 <span>{userProfile.login}</span>
+              </button>
+            ) : appleProfile ? (
+              <button
+                className="gp-account-button"
+                onClick={() => navigate(PROFILE_SETTINGS_PATH)}
+                aria-label={t("码禾账号")}
+              >
+                <UserRound size={24} />
+                <span>{appleProfile.name || t("Apple 用户")}</span>
               </button>
             ) : (
               <Button

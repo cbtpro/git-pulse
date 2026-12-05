@@ -92,3 +92,5 @@ gitpulse/
 - [GitHub Actions](docs/GITHUB_ACTIONS.md)：构建矩阵、签名变量与产物下载。
 - [Monorepo 指南](MONOREPO_GUIDE.md)：包边界、依赖与共享源码。
 - [应用说明](packages/app/README.md)、[Apple 平台快速开始](packages/app/QUICK_START_iOS_macOS.md)。
+
+苹果登录（iOS）：见[接入与数据处理说明](docs/APPLE_SIGN_IN.md)。

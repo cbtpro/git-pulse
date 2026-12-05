@@ -54,6 +54,7 @@ const spec = {
       type: "bundle.unit-test",
       platform: "iOS",
       sources: [
+        join(root, "packages/app/src-tauri/apple-sign-in/ios"),
         join(source, "Host"),
         join(source, "Shared"),
         join(source, "Tests/GitPulseBillingTests.swift"),
@@ -69,6 +70,7 @@ const spec = {
       },
       dependencies: [
         { target: "BillingTestHost" },
+        { sdk: "AuthenticationServices.framework" },
         { sdk: "StoreKit.framework" },
         { sdk: "StoreKitTest.framework" },
         { sdk: "WidgetKit.framework" },
