@@ -8,6 +8,8 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react";
+import { SessionSettings } from "./SessionSettings";
+import { TokenManager } from "../services/auth/TokenManager";
 import { useTranslation } from "../i18n";
 import { useAuthStore } from "../stores/authStore";
 
@@ -69,6 +71,7 @@ export function AccountSettingsCard({
                   <strong>{account.profile?.name || account.username}</strong>
                   <span>@{account.username}</span>
                   <small>
+                    {TokenManager.isSessionExpired(account) && <>{t("本地认证已过期，请重新登录")} · </>}
                     {account.mode === "oauth"
                       ? t("GitHub 浏览器授权")
                       : "Personal Access Token"}
@@ -119,6 +122,7 @@ export function AccountSettingsCard({
       ) : (
         <p className="gp-account-empty">{t("尚未连接账号")}</p>
       )}
+      <SessionSettings />
       <p className="gp-account-security">
         <ShieldCheck size={16} />
         <span>

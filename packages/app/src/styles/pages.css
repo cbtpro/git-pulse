@@ -1144,3 +1144,47 @@ body[data-density="compact"] .gp-repo-topics {
     border-top: 1px solid var(--gp-line);
   }
 }
+
+.gp-session-settings {
+  margin-top: 20px;
+  border-top: 1px solid var(--color-border-2);
+  padding-top: 16px;
+}
+.gp-session-settings select,
+.gp-session-custom input {
+  color: var(--color-text-1);
+  background: var(--color-fill-2);
+  border: 1px solid var(--color-border-2);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.gp-session-settings select {
+  min-width: 130px;
+}
+.gp-session-custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.gp-session-custom input {
+  width: 110px;
+}
+.gp-session-custom small {
+  color: var(--color-text-3);
+}
+.gp-session-note {
+  color: var(--color-text-3);
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 10px 0 0;
+}
+.gp-session-settings .gp-setting-row {
+  border-top: 0;
+  padding-top: 0;
+}
+.gp-accounts-card .gp-saved-account:last-child {
+  border-bottom: 0;
+}

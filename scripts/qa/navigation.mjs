@@ -222,7 +222,7 @@ try {
     await expect(page).toHaveURL(/#\/explore$/);
     await profile();
     await settings();
-    await page.getByRole("combobox").click();
+    await page.getByRole("combobox", { name: "界面语言" }).click();
     await page.getByRole("option", { name: "English", exact: true }).click();
     await expect(
       page

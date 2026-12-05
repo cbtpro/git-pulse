@@ -7,6 +7,13 @@ import { SEARCH_CATEGORIES, type SearchHistoryEntry } from "../../types/search";
 import type { UserProfile, PendingAuthorization } from "../../types/auth";
 import { SecureStorage } from "./SecureStorage";
 
+export const DEFAULT_SESSION_DAYS = 30;
+export const MAX_SESSION_DAYS = 3650;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export function validSessionDays(days: number) {
+  return Number.isInteger(days) && days >= 1 && days <= MAX_SESSION_DAYS;
+}
+
 export type LoginMode = "token" | "oauth";
 export interface SavedAccount {
   id: string;
@@ -17,6 +24,7 @@ export interface SavedAccount {
   recentSearches?: (string | SearchHistoryEntry)[];
   customPins?: string[];
   workspace?: AccountWorkspace;
+  sessionExpiresAt?: number;
 }
 export type AccountSummary = Omit<SavedAccount, "token" | "workspace">;
 interface AccountVault {
@@ -25,6 +33,7 @@ interface AccountVault {
   activeId: string | null;
   accounts: SavedAccount[];
   pendingAuthorization?: PendingAuthorization;
+  sessionDurationDays?: number;
 }
 const emptyVault = (): AccountVault => ({
   version: 2,
@@ -94,14 +103,45 @@ export class TokenManager {
     return this.getActiveAccount()?.mode ?? "token";
   }
   static getActiveAccount() {
+    const account = this.vault.accounts.find(
+      (account) => account.id === this.vault.activeId,
+    );
+    return account && !this.isSessionExpired(account) ? account : null;
+  }
+  static isSessionExpired(account: AccountSummary) {
     return (
-      this.vault.accounts.find(
-        (account) => account.id === this.vault.activeId,
-      ) ?? null
+      account.sessionExpiresAt !== undefined &&
+      (!Number.isFinite(account.sessionExpiresAt) ||
+        account.sessionExpiresAt <= Date.now())
     );
   }
+  static getSessionDurationDays() {
+    const days = this.vault.sessionDurationDays;
+    return days !== undefined && validSessionDays(days)
+      ? days
+      : DEFAULT_SESSION_DAYS;
+  }
+  static setSessionDurationDays(days: number): Promise<void> {
+    if (!validSessionDays(days))
+      return Promise.reject(new Error("认证有效期须为 1 至 3650 的整数天"));
+    return this.mutate((latest) => ({
+      ...latest,
+      sessionDurationDays: days,
+      accounts: latest.accounts.map((account) =>
+        this.isSessionExpired(account)
+          ? account
+          : { ...account, sessionExpiresAt: Date.now() + days * DAY_MS },
+      ),
+    }));
+  }
   static getAccount(id: string) {
-    return this.vault.accounts.find((account) => account.id === id) ?? null;
+    const account = this.vault.accounts.find((account) => account.id === id);
+    // Retain workspace data for reauthorization, but never expose expired credentials.
+    return account
+      ? this.isSessionExpired(account)
+        ? { ...account, token: "" }
+        : account
+      : null;
   }
   static getAccounts(): AccountSummary[] {
     return this.vault.accounts.map(
@@ -215,6 +255,7 @@ export class TokenManager {
                     mode: old.mode,
                     profile: old.profile,
                     username: old.username,
+                    sessionExpiresAt: old.sessionExpiresAt,
                   },
                 ]
               : [];
@@ -261,14 +302,30 @@ export class TokenManager {
       return { ...next, generation: crypto.randomUUID() };
     });
   }
-  static loadSession(): Promise<SavedAccount | null> {
+  static loadSession(renew = false): Promise<SavedAccount | null> {
     const revision = this.revision;
     this.clearPassword();
     return this.serialize(async () => {
       const value = await SecureStorage.update((raw) => {
         if (raw) {
-          validateVault(JSON.parse(raw));
-          return raw;
+          const latest = validateVault(JSON.parse(raw));
+          const days =
+            latest.sessionDurationDays !== undefined &&
+            validSessionDays(latest.sessionDurationDays)
+              ? latest.sessionDurationDays
+              : DEFAULT_SESSION_DAYS;
+          return JSON.stringify({
+            ...latest,
+            sessionDurationDays: days,
+            accounts: latest.accounts.map((account) =>
+              account.sessionExpiresAt === undefined ||
+              (renew &&
+                account.id === latest.activeId &&
+                !this.isSessionExpired(account))
+                ? { ...account, sessionExpiresAt: Date.now() + days * DAY_MS }
+                : account,
+            ),
+          });
         }
         const token = localStorage.getItem("github_token"),
           username = localStorage.getItem("github_username");
@@ -292,6 +349,7 @@ export class TokenManager {
               token,
               username,
               profile,
+              sessionExpiresAt: Date.now() + DEFAULT_SESSION_DAYS * DAY_MS,
               mode:
                 localStorage.getItem("github_login_mode") === "oauth"
                   ? "oauth"
@@ -324,7 +382,20 @@ export class TokenManager {
             item.id === id ||
             item.username.toLowerCase() === username.toLowerCase(),
         );
-        const account = { ...existing, id, token, username, mode, profile };
+        const days =
+          latest.sessionDurationDays !== undefined &&
+          validSessionDays(latest.sessionDurationDays)
+            ? latest.sessionDurationDays
+            : DEFAULT_SESSION_DAYS;
+        const account = {
+          ...existing,
+          id,
+          token,
+          username,
+          mode,
+          profile,
+          sessionExpiresAt: Date.now() + days * DAY_MS,
+        };
         const { pendingAuthorization: _pending, ...rest } = latest;
         return {
           ...rest,
@@ -342,7 +413,8 @@ export class TokenManager {
   static removeAccount(id: string): Promise<void> {
     ++this.revision;
     return this.mutate((latest) => ({
-      version: 2,
+      ...latest,
+      pendingAuthorization: undefined,
       generation: crypto.randomUUID(),
       accounts: latest.accounts.filter((account) => account.id !== id),
       activeId: latest.activeId === id ? null : latest.activeId,

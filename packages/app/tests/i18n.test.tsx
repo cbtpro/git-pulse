@@ -58,7 +58,11 @@ it("switches the live app through four languages and restores the saved choice",
     ["繁體中文", "zh-TW", "帳號與外觀", "開啟安全區"],
     ["简体中文", "zh-CN", "账号与外观", "开启安全区"],
   ]) {
-    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("界面语言"),
+      }),
+    );
     const choice = screen.getByRole("option", { name: option, exact: true });
     await waitFor(() =>
       expect(getComputedStyle(choice).pointerEvents).not.toBe("none"),

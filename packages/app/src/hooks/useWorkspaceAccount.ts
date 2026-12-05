@@ -10,9 +10,13 @@ export function useWorkspaceAccount() {
   const saved = id ? TokenManager.getAccount(id) : null;
   return {
     id,
-    token: saved?.token || (id === auth.activeAccountId ? auth.token : null),
+    token: saved
+      ? saved.token || null
+      : id === auth.activeAccountId
+        ? auth.token
+        : null,
     username:
       saved?.username || (id === auth.activeAccountId ? auth.username : null),
-    missing: Boolean(params.get("account") && !saved),
+    missing: Boolean(params.get("account") && (!saved || !saved.token)),
   };
 }

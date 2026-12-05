@@ -9,6 +9,7 @@ import {
 } from "../services/auth/GitHubDeviceAuth";
 import {
   TokenManager,
+  DEFAULT_SESSION_DAYS,
   type LoginMode,
   type AccountSummary,
   type SavedAccount,
@@ -26,6 +27,8 @@ export interface AuthState {
   userProfile: UserProfile | null;
   loginMode: LoginMode | null;
   accounts: AccountSummary[];
+  sessionDurationDays: number;
+  setSessionDurationDays: (days: number) => Promise<boolean>;
   activeAccountId: string | null;
   loginWithToken: (token: string) => Promise<boolean>;
   loginWithGitHub: (
@@ -91,7 +94,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         set({ ...signedOut, error: result.error });
         await TokenManager.removeAccount(account.id);
         if (current === operation)
-          set({ accounts: TokenManager.getAccounts() });
+          set({
+            accounts: TokenManager.getAccounts(),
+            sessionDurationDays: TokenManager.getSessionDurationDays(),
+          });
       }
     } catch {
       // Background refresh is best effort; never replace a newer login or show
@@ -134,7 +140,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         if (result.invalidCredentials && accountId) {
           await TokenManager.removeAccount(accountId);
           controller.signal.throwIfAborted();
-          set({ accounts: TokenManager.getAccounts() });
+          set({
+            accounts: TokenManager.getAccounts(),
+            sessionDurationDays: TokenManager.getSessionDurationDays(),
+          });
         }
         if (restoring) {
           const cached = accountId ? TokenManager.getAccount(accountId) : null;
@@ -181,6 +190,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         userProfile: result.profile,
         loginMode: mode,
         accounts: TokenManager.getAccounts(),
+        sessionDurationDays: TokenManager.getSessionDurationDays(),
         activeAccountId: TokenManager.getActiveAccount()!.id,
         error: null,
       });
@@ -214,7 +224,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       ? TokenManager.getAccount(current.activeAccountId)
       : null;
     if (
-      (current.activeAccountId && (!saved || saved.token !== current.token)) ||
+      (current.activeAccountId &&
+        (!saved ||
+          TokenManager.isSessionExpired(saved) ||
+          saved.token !== current.token)) ||
       (pending &&
         !TokenManager.getPendingAuthorization() &&
         current.authorization)
@@ -226,12 +239,30 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       clearGitHubRequestState();
       set({ ...signedOut, authorization: null, isLoading: false });
     }
-    set({ accounts: TokenManager.getAccounts() });
+    set({
+      accounts: TokenManager.getAccounts(),
+      sessionDurationDays: TokenManager.getSessionDurationDays(),
+    });
   });
   return {
     ...signedOut,
     authorization: null,
     accounts: [],
+    sessionDurationDays: DEFAULT_SESSION_DAYS,
+    setSessionDurationDays: async (days) => {
+      try {
+        await TokenManager.setSessionDurationDays(days);
+        set({
+          sessionDurationDays: TokenManager.getSessionDurationDays(),
+          accounts: TokenManager.getAccounts(),
+          error: null,
+        });
+        return true;
+      } catch (error) {
+        set({ error: errorMessage(error) });
+        return false;
+      }
+    },
     isLoading: false,
     error: null,
     loginWithToken: (token) => {
@@ -251,9 +282,13 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       );
     },
     switchAccount: async (id) => {
-      if (get().activeAccountId === id && get().isLoggedIn) return true;
       const account = TokenManager.getAccount(id);
       if (!account) return false;
+      if (TokenManager.isSessionExpired(account)) {
+        set({ error: "本地认证已过期，请使用同一账号重新登录" });
+        return false;
+      }
+      if (get().activeAccountId === id && get().isLoggedIn) return true;
       get().cancelLogin();
       return authenticate(async () => account.token, account.mode, false, id);
     },
@@ -279,7 +314,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       set({ isLoading: true, error: null });
       try {
         await TokenManager.removeAccount(id);
-        set({ accounts: TokenManager.getAccounts() });
+        set({
+          accounts: TokenManager.getAccounts(),
+          sessionDurationDays: TokenManager.getSessionDurationDays(),
+        });
       } catch (error) {
         if (current === operation)
           set({
@@ -326,9 +364,12 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       set({ authorization: null });
       const current = ++operation;
       try {
-        const account = await TokenManager.loadSession();
+        const account = await TokenManager.loadSession(true);
         if (current !== operation) return;
-        set({ accounts: TokenManager.getAccounts() });
+        set({
+          accounts: TokenManager.getAccounts(),
+          sessionDurationDays: TokenManager.getSessionDurationDays(),
+        });
         if (pendingGitHubAuthorization()) {
           if (account?.profile)
             set({
@@ -346,6 +387,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         await TokenManager.clearPendingAuthorization();
         if (current !== operation) return;
         if (!account) {
+          clearGitHubRequestState();
           set({ ...signedOut, error: null });
           return;
         }

@@ -316,11 +316,13 @@ function NotificationList({
 export function InboxPage({ onShowLogin }: { onShowLogin: () => void }) {
   const { t } = useTranslation();
   const { accounts } = useAuthStore();
-  const sources = accounts.map((account) => ({
-    id: account.id,
-    username: account.username,
-    token: TokenManager.getAccount(account.id)?.token || "",
-  }));
+  const sources = accounts
+    .map((account) => ({
+      id: account.id,
+      username: account.username,
+      token: TokenManager.getAccount(account.id)?.token || "",
+    }))
+    .filter((account) => account.token);
   return (
     <div className="gp-page">
       <PageHeader

@@ -12,6 +12,7 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { LoginModal } from "./components/LoginModal";
 import { Brand } from "./components/common/Brand";
 import { useAuthStore } from "./stores/authStore";
+import { useSessionRenewal } from "./hooks/useSessionRenewal";
 import { useAuthorizationRecovery } from "./hooks/useAuthorizationRecovery";
 import { useMobileViewport } from "./hooks/useMobileViewport";
 import { useMobileNavigation } from "./hooks/useMobileNavigation";
@@ -28,6 +29,7 @@ export function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [ready, setReady] = useState(false);
   useAuthorizationRecovery(ready);
+  useSessionRenewal(ready);
   const { density } = useAppearance();
   useEffect(() => {
     let active = true;
