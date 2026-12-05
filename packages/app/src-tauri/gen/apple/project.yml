@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.9"
     GITPULSE_APP_GROUP: group.com.chenbitao.gitpulse
     MARKETING_VERSION: "0.0.1"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "8"
 configs:
   debug: debug
   release: release
@@ -58,7 +58,7 @@ targets:
     info:
       path: gitpulse_iOS/Info.plist
       properties:
-        ITSAppUsesNonExemptEncryption: true
+        ITSAppUsesNonExemptEncryption: false
         CFBundleDisplayName: 码禾
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen

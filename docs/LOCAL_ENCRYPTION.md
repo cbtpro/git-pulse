@@ -27,3 +27,7 @@ Web/Android 使用同样的 SM4-CBC/HMAC-SM3 加密数据，每次写入生成�
 HTTPS/TLS、Apple 登录、StoreKit、系统钥匙串及操作系统安全机制继续使用各自协议。小组件共享的是经过校验的展示快照，不保存 GitHub Token；显示数据不属于账号库密文。浏览器加密不能防御运行在同一页面中的恶意脚本；请保持 HTTPS 与依赖安全策略。
 
 测试包含 Rust/TypeScript 与 OpenSSL 独立计算结果比对，逐字节篡改/截断/错误密钥拒绝，空内容、整块与 Unicode，旧 AES 自动迁移、写入失败保留原件，以及迁移与退出并发。测试向量仅含合成数据，不包含真实凭证。
+
+## App Store 声明字段
+
+实际 App Store Connect 问卷选择“应用自行提供标准加密算法”及“不在法国分发”后，苹果返回无须上传文稿。发布构建据此设置 `ITSAppUsesNonExemptEncryption = false`；此字段不表示应用没有加密，SM4/HMAC-SM3 与旧 AES 迁移均保留。后续增加算法或恢复法国销售时，须重新完成问卷并按苹果要求调整声明。

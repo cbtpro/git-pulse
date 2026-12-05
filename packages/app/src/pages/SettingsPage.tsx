@@ -1,3 +1,5 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { AppleAccountCard } from "../components/AppleAccountCard";
 import { PremiumCard } from "../components/PremiumCard";
 import { WidgetSettingsCard } from "../components/contributions/WidgetSettingsCard";
@@ -233,6 +235,26 @@ export function SettingsPage({ onShowLogin }: { onShowLogin: () => void }) {
               <span>{t("偏好保存")}</span>
               <strong>{t("当前设备")}</strong>
             </div>
+            <p>
+              <a
+                href="https://blog.chenbitao.com/git-pulse/privacy.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  if (!isTauri()) return;
+                  event.preventDefault();
+                  void openUrl(
+                    "https://blog.chenbitao.com/git-pulse/privacy.html",
+                  ).catch(() => {
+                    window.location.assign(
+                      `${import.meta.env.BASE_URL}privacy.html`,
+                    );
+                  });
+                }}
+              >
+                {t("隐私政策")}
+              </a>
+            </p>
             <p className="gp-about-note">
               {t("外观偏好仅保存在当前设备，不会修改你的 GitHub 账号设置。")}
             </p>
