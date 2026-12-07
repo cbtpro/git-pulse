@@ -90,11 +90,35 @@ private final class BillingController {
   private func snapshot(_ outcome: String = "none", error: String? = nil) -> [String: Any] {
     var value: [String: Any] = [
       "supported": true, "entitled": entitled, "productID": LifetimeEntitlement.productID,
-      "available": product != nil, "outcome": outcome,
+      "available": product != nil, "outcome": outcome
     ]
     if let product { value["displayPrice"] = product.displayPrice }
     if let error { value["error"] = error }
     return value
+  }
+  private func purchase() async throws -> [String: Any] {
+    guard !purchasing else { return snapshot(error: "busy") }
+    purchasing = true; defer { purchasing = false }
+    await refresh()
+    if entitled { return snapshot("purchased") }
+    try await catalog()
+    guard let product else { return snapshot(error: "productUnavailable") }
+    guard AppStore.canMakePayments else { return snapshot(error: "paymentsDisabled") }
+    switch try await product.purchase() {
+    case .success(let result):
+      guard case .verified(let transaction) = result,
+        LifetimeEntitlement.isValid(transaction) else {
+        await refresh()
+        return snapshot(error: "verificationFailed")
+      }
+      await refresh()
+      // The verified entitlement is available before acknowledging delivery.
+      await transaction.finish()
+      return snapshot(entitled ? "purchased" : "notPurchased")
+    case .pending: return snapshot("pending")
+    case .userCancelled: return snapshot("cancelled")
+    @unknown default: return snapshot(error: "purchaseFailed")
+    }
   }
   func perform(_ action: String) async -> [String: Any] {
     do {
@@ -112,28 +136,7 @@ private final class BillingController {
         await refresh()
         return snapshot(entitled ? "restored" : "notPurchased")
       case "purchase":
-        guard !purchasing else { return snapshot(error: "busy") }
-        purchasing = true; defer { purchasing = false }
-        await refresh()
-        if entitled { return snapshot("purchased") }
-        try await catalog()
-        guard let product else { return snapshot(error: "productUnavailable") }
-        guard AppStore.canMakePayments else { return snapshot(error: "paymentsDisabled") }
-        switch try await product.purchase() {
-        case .success(let result):
-          guard case .verified(let transaction) = result,
-            LifetimeEntitlement.isValid(transaction) else {
-            await refresh()
-            return snapshot(error: "verificationFailed")
-          }
-          await refresh()
-          // The verified entitlement is available before acknowledging delivery.
-          await transaction.finish()
-          return snapshot(entitled ? "purchased" : "notPurchased")
-        case .pending: return snapshot("pending")
-        case .userCancelled: return snapshot("cancelled")
-        @unknown default: return snapshot(error: "purchaseFailed")
-        }
+        return try await purchase()
       default: return snapshot(error: "invalidAction")
       }
       return snapshot()

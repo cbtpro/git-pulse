@@ -1,3 +1,4 @@
+import { oauthCredentials } from "./OAuthCredentials";
 import { TokenManager } from "./TokenManager";
 import {
   authorizationIsForeground,
@@ -170,6 +171,7 @@ export async function authorizeWithGitHub(
           response.access_token.trim()
         ) {
           session.accessToken = response.access_token;
+          session.oauth = oauthCredentials(response, clientId);
           await TokenManager.savePendingAuthorization(
             session,
             signal,

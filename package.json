@@ -22,7 +22,7 @@
     "build:web": "pnpm -F @gitpulse/app build:web",
     "build:desktop": "node scripts/dev/platform.mjs build desktop",
     "doctor": "node scripts/dev/doctor.mjs",
-    "test:scripts": "node --test scripts/ci/scripts.test.mjs scripts/dev/*.test.mjs",
+    "test:scripts": "node --test scripts/ci/scripts.test.mjs scripts/dev/*.test.mjs scripts/quality/*.test.mjs",
     "icons:generate": "node scripts/dev/icons.mjs",
     "icons:sync": "node scripts/dev/sync-icons.mjs",
     "check": "pnpm type-check && pnpm lint && pnpm test && pnpm test:scripts",
@@ -64,6 +64,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "c8": "10.1.3",
     "pnpm": "^10.34.9",
     "prettier": "^3.10.1",
     "sharp": "^0.35.5"

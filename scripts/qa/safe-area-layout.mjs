@@ -47,7 +47,7 @@ try {
         navHeight: nav.getBoundingClientRect().height,
         linkBottom: link.getBoundingClientRect().bottom,
         headerHeight: header.getBoundingClientRect().height,
-        contentPaddingBottom: parseFloat(
+        contentPaddingBottom: Number.parseFloat(
           getComputedStyle(content).paddingBottom,
         ),
         safeArea: document.body.dataset.safeArea,

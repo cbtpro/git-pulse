@@ -1,4 +1,10 @@
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { app } from "./paths.mjs";
 
@@ -20,10 +26,15 @@ export function syncMobileIcons(platform, nativeRoot = join(app, "src-tauri")) {
     // Merge only icon resources; retain theme, strings and widget resources.
     cpSync(source, join(main, "res"), { recursive: true });
     const current = readFileSync(manifest, "utf8");
-    const updated = current.replace(/<application\b([^>]*)>/, (_, attributes) => {
-      const rest = attributes.replace(/\s+android:(?:icon|roundIcon)="[^"]*"/g, "");
-      return `<application\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"${rest}>`;
-    });
+    const updated = current.replace(
+      /<application\b([^>]*)>/,
+      (_, attributes) => {
+        const rest = attributes
+          .replace(/\bandroid:(?:icon|roundIcon)="[^"]*"/g, "")
+          .trim();
+        return `<application\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"${rest ? " " + rest : ""}>`;
+      },
+    );
     if (updated !== current) writeFileSync(manifest, updated);
   } else throw new Error(`Unknown icon platform: ${platform}`);
 }

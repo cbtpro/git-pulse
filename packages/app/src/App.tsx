@@ -35,7 +35,7 @@ export function App() {
   const { density } = useAppearance();
   useEffect(() => {
     let active = true;
-    checkAuth().finally(() => {
+    void checkAuth().finally(() => {
       if (active) setReady(true);
     });
     return () => {

@@ -93,7 +93,7 @@ export function SessionSettings() {
       </p>
       <p className="gp-session-note">
         {t(
-          "此设置控制本地登录保持时间。GitHub Token 已过期或授权被撤销时，仍需重新授权。",
+          "此设置控制本地登录保持时间。支持续期的 GitHub 授权会自动刷新；手动 Token 过期或授权被撤销时需重新授权。",
         )}
       </p>
     </div>

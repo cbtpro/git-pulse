@@ -116,9 +116,9 @@ function Collections({
     ...new Set(
       Object.values(workspace.stars)
         .map((n) => n.group)
-        .filter(Boolean),
+        .filter((group): group is string => Boolean(group)),
     ),
-  ].sort();
+  ].sort((left, right) => left.localeCompare(right));
   const filtered = items.filter((repo) => {
     const entry = workspace.stars[repo.full_name.toLowerCase()] || newNote();
     const text = [

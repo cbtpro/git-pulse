@@ -47,7 +47,13 @@ export function prepareIOSWidgets(env = process.env) {
     throw new Error("iOS 签名需配置团队、主应用和小组件的两个描述文件");
   const apple = join(app, "src-tauri/gen/apple");
   const spec = readFileSync(join(apple, "project.yml"), "utf8");
-  const group = spec.match(/^\s+GITPULSE_APP_GROUP:\s*(\S+)/m)?.[1];
+  const group = spec
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("GITPULSE_APP_GROUP:"))
+    ?.slice("GITPULSE_APP_GROUP:".length)
+    .trim()
+    .split(/\s+/)[0];
   if (!group) throw new Error("project.yml 缺少 GITPULSE_APP_GROUP");
   const temporary = mkdtempSync(join(tmpdir(), "gitpulse-widget-profile-"));
   try {

@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.9"
     GITPULSE_APP_GROUP: group.com.chenbitao.gitpulse
     MARKETING_VERSION: "0.0.1"
-    CURRENT_PROJECT_VERSION: "8"
+    CURRENT_PROJECT_VERSION: "9"
 configs:
   debug: debug
   release: release

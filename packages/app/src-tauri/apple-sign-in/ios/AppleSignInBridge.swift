@@ -78,43 +78,53 @@ private final class AppleSignInController: NSObject, ASAuthorizationControllerDe
       case "logout", "delete":
         revision += 1
         finish(.success(nil))
-        if action == "delete" {
-          let group = Bundle.main.object(forInfoDictionaryKey: "GitPulseAppGroup") as? String
-            ?? "group.com.chenbitao.gitpulse"
-          if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("contribution-widget.json"), FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
-          }
-          WidgetCenter.shared.reloadAllTimelines()
-        }
-        try AppleIdentityStore.clear()
-        return snapshot(nil, outcome: action == "delete" ? "deleted" : "signedOut")
+        return try clearIdentity(deleteWorkspace: action == "delete")
       case "login":
-        guard continuation == nil else { return snapshot(nil, error: "busy") }
-        revision += 1
-        let generation = revision
-        let identity = try await authorize()
-        guard generation == revision else { return snapshot(try AppleIdentityStore.read(), outcome: "cancelled") }
-        guard let identity else { return snapshot(try AppleIdentityStore.read(), outcome: "cancelled") }
-        let merged = identity.merging(previous: try AppleIdentityStore.read())
-        try AppleIdentityStore.save(merged)
-        return snapshot(merged, outcome: "signedIn")
+        return try await login()
       case "status":
-        guard let identity = try AppleIdentityStore.read() else { return snapshot(nil) }
-        let generation = revision
-        let state = try await provider.credentialState(forUserID: identity.user)
-        guard generation == revision else { return snapshot(try AppleIdentityStore.read()) }
-        if state == .authorized { return snapshot(identity) }
-        // Unknown/migrated credentials cannot silently restore a session.
-        revision += 1
-        try AppleIdentityStore.clear()
-        return snapshot(nil, outcome: "revoked")
+        return try await restoreIdentity()
       default: return snapshot(nil, error: "unsupported")
       }
     } catch {
       // A Keychain/network error is not a successful restore or a revocation.
       return ["supported": true, "outcome": "none", "error": "authenticationFailed"]
     }
+  }
+  private func clearIdentity(deleteWorkspace: Bool) throws -> [String: Any] {
+    if deleteWorkspace {
+      let group = Bundle.main.object(forInfoDictionaryKey: "GitPulseAppGroup") as? String
+        ?? "group.com.chenbitao.gitpulse"
+      if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
+        .appendingPathComponent("contribution-widget.json"), FileManager.default.fileExists(atPath: url.path) {
+        try FileManager.default.removeItem(at: url)
+      }
+      WidgetCenter.shared.reloadAllTimelines()
+    }
+    try AppleIdentityStore.clear()
+    return snapshot(nil, outcome: deleteWorkspace ? "deleted" : "signedOut")
+  }
+  private func login() async throws -> [String: Any] {
+    guard continuation == nil else { return snapshot(nil, error: "busy") }
+    revision += 1
+    let generation = revision
+    let identity = try await authorize()
+    guard generation == revision, let identity else {
+      return snapshot(try AppleIdentityStore.read(), outcome: "cancelled")
+    }
+    let merged = identity.merging(previous: try AppleIdentityStore.read())
+    try AppleIdentityStore.save(merged)
+    return snapshot(merged, outcome: "signedIn")
+  }
+  private func restoreIdentity() async throws -> [String: Any] {
+    guard let identity = try AppleIdentityStore.read() else { return snapshot(nil) }
+    let generation = revision
+    let state = try await provider.credentialState(forUserID: identity.user)
+    guard generation == revision else { return snapshot(try AppleIdentityStore.read()) }
+    if state == .authorized { return snapshot(identity) }
+    // Unknown/migrated credentials cannot silently restore a session.
+    revision += 1
+    try AppleIdentityStore.clear()
+    return snapshot(nil, outcome: "revoked")
   }
   private func authorize() async throws -> AppleIdentity? {
     guard anchor != nil else { throw Failure.noWindow }
@@ -154,7 +164,9 @@ private final class AppleSignInController: NSObject, ASAuthorizationControllerDe
   func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
     anchor ?? UIWindow()
   }
-  func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+  func authorizationController(
+    controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization
+  ) {
     guard self.controller === controller else { return }
     guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
       !credential.user.isEmpty, credential.state == requestState else {
@@ -166,8 +178,7 @@ private final class AppleSignInController: NSObject, ASAuthorizationControllerDe
   }
   func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
     guard self.controller === controller else { return }
-    if (error as? ASAuthorizationError)?.code == .canceled { finish(.success(nil)) }
-    else { finish(.failure(error)) }
+    if (error as? ASAuthorizationError)?.code == .canceled { finish(.success(nil)) } else { finish(.failure(error)) }
   }
   private enum Failure: Error { case noWindow, random, timeout, invalidCredential }
 }

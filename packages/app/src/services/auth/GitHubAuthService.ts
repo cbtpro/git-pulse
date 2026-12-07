@@ -9,7 +9,7 @@ export class GitHubAuthService {
     input: string,
     signal?: AbortSignal,
   ): Promise<AuthResult> {
-    const token = input.trim();
+    let token = input.trim();
     if (!token)
       return { success: false, error: "请输入 GitHub Personal Access Token" };
 
@@ -19,13 +19,27 @@ export class GitHubAuthService {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       signal?.throwIfAborted();
-      const response = await fetch("https://api.github.com/user", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-        },
-        signal: controller.signal,
-      });
+      token = await TokenManager.refreshOAuthToken(token, controller.signal);
+      const request = () =>
+        fetch("https://api.github.com/user", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+          },
+          signal: controller.signal,
+        });
+      let response = await request();
+      if (response.status === 401) {
+        const refreshed = await TokenManager.refreshOAuthToken(
+          token,
+          controller.signal,
+          true,
+        );
+        if (refreshed !== token) {
+          token = refreshed;
+          response = await request();
+        }
+      }
       signal?.throwIfAborted();
       if (!response.ok) {
         if (response.status === 401) {

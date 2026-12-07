@@ -59,3 +59,8 @@ packages/app/src-tauri/gen/apple/widgets.signing.local.json
 packages/app/src-tauri/gen/apple/project.local.json
 packages/app/src-tauri/gen/apple/gitpulse_iOS/PersonalTeam.local.entitlements
 packages/app/src-tauri/gen/apple/ExportOptions.plist
+
+# Local CI and analysis caches
+.pnpm-store/
+.scannerwork/
+.sonar/

@@ -1,3 +1,4 @@
+import { toolPath } from "./tool-path.mjs";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +25,7 @@ export function iosSimulatorRequest(args, devices = {}) {
 // Read only the configured team's membership flag; never log account details.
 export function personalIOSTeam(team) {
   if (!team) return null;
-  const result = spawnSync("python3", ["-c", `
+  const result = spawnSync(toolPath("python3"), ["-c", `
 import json, plistlib, sys
 try:
     with open(sys.argv[1], "rb") as f: p = plistlib.load(f)

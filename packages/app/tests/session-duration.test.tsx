@@ -182,3 +182,25 @@ it("coalesces foreground events, renews on return and never restores a logged-ou
   expect(TokenManager.getToken()).toBeNull();
   view.unmount();
 });
+
+it("retries a failed cold-start vault read when the app returns to foreground", async () => {
+  await TokenManager.saveSession(
+    "recoverable-token",
+    "fixture",
+    "token",
+    profile,
+  );
+  vi.spyOn(TokenManager, "loadSession").mockRejectedValueOnce(
+    new Error("system vault locked"),
+  );
+  await useAuthStore.getState().checkAuth();
+  expect(useAuthStore.getState().isLoggedIn).toBe(false);
+  expect(useAuthStore.getState().error).toBe("system vault locked");
+  const view = renderHook(() => useSessionRenewal(true));
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() => expect(useAuthStore.getState().isLoggedIn).toBe(true));
+  expect(useAuthStore.getState().token).toBe("recoverable-token");
+  view.unmount();
+});

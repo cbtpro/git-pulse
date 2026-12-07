@@ -75,7 +75,14 @@ export function AccountSettingsCard({
                   <span>@{account.username}</span>
                   <small>
                     {TokenManager.isSessionExpired(account) && (
-                      <>{t("本地认证已过期，请重新登录")} · </>
+                      <>
+                        {t(
+                          account.requiresReauthorization
+                            ? "登录凭证无效或已过期，请重新登录"
+                            : "本地认证已过期，请重新登录",
+                        )}{" "}
+                        ·{" "}
+                      </>
                     )}
                     {account.mode === "oauth"
                       ? t("GitHub 浏览器授权")
@@ -98,13 +105,21 @@ export function AccountSettingsCard({
                   ) : (
                     <Button
                       icon={<ArrowRightLeft size={15} />}
-                      disabled={isLoading || (!multipleAccounts && accounts.length > 1)}
-                      onClick={() => void switchAccount(account.id)}
+                      disabled={
+                        isLoading || (!multipleAccounts && accounts.length > 1)
+                      }
+                      onClick={() =>
+                        TokenManager.isSessionExpired(account)
+                          ? onShowLogin()
+                          : void switchAccount(account.id)
+                      }
                       aria-label={t("切换到 {{username}}", {
                         username: account.username,
                       })}
                     >
-                      {t("切换账号")}
+                      {TokenManager.isSessionExpired(account)
+                        ? t("更新授权")
+                        : t("切换账号")}
                     </Button>
                   )}
                   <Button

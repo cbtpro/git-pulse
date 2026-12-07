@@ -21,12 +21,7 @@ export async function githubDownload(
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error("下载地址无效");
   if (isTauri()) {
     const result = await invoke<DownloadResult>("github_download", {
-      name,
-      owner,
-      repo,
-      kind,
-      id,
-      token,
+      request: { name, owner, repo, kind, id, token },
     });
     if (kind === "job")
       return { text: result.text || "", truncated: result.truncated };

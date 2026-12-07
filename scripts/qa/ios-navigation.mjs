@@ -1,3 +1,4 @@
+import { toolPath } from "../lib/tool-path.mjs";
 import { mkdtempSync, cpSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -17,16 +18,20 @@ if (
 // Simulator stores keyboard connectivity per device. Fail before compiling a
 // test runner rather than silently accepting only the keyboard accessory bar.
 const preferences = spawnSync(
-  "defaults",
+  toolPath("defaults"),
   ["export", "com.apple.iphonesimulator", "-"],
   {
     encoding: "utf8",
   },
 );
-const converted = spawnSync("plutil", ["-convert", "json", "-o", "-", "-"], {
-  input: preferences.stdout || "",
-  encoding: "utf8",
-});
+const converted = spawnSync(
+  toolPath("plutil"),
+  ["-convert", "json", "-o", "-", "-"],
+  {
+    input: preferences.stdout || "",
+    encoding: "utf8",
+  },
+);
 let hardwareKeyboard;
 try {
   const values = JSON.parse(converted.stdout);

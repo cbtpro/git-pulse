@@ -1209,3 +1209,40 @@ body[data-density="compact"] .gp-repo-topics {
 .gp-premium-card .gp-inline-actions {
   flex-wrap: wrap;
 }
+
+/* Localized actions must fit the card, including long English labels. */
+.gp-settings-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gp-settings-card .gp-inline-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gp-settings-card .arco-btn,
+.gp-account-delete-modal .arco-modal-footer .arco-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 32px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.gp-settings-card .arco-btn > svg {
+  flex-shrink: 0;
+}
+.gp-account-delete-modal .arco-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.gp-account-delete-modal .arco-modal-footer .arco-btn {
+  margin-left: 0;
+}

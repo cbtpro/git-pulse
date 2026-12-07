@@ -1,3 +1,4 @@
+import { toolPath } from "../lib/tool-path.mjs";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +7,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 if (process.platform !== "darwin")
   throw new Error("StoreKit 原生测试需要 macOS、Xcode 和已安装的 iOS 模拟器。");
 const probe = spawnSync(
-  "xcrun",
+  toolPath("xcrun"),
   ["simctl", "list", "devices", "available", "--json"],
   { encoding: "utf8" },
 );

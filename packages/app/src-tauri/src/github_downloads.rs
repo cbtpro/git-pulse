@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     io::Write,
     path::{Path, PathBuf},
@@ -79,18 +79,24 @@ pub struct DownloadResult {
     delivered: bool,
 }
 
-/// Credentials are sent once to api.github.com. Signed downloads use a new, unauthenticated request.
-#[tauri::command]
-pub async fn github_download(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+#[derive(Deserialize)]
+pub struct DownloadRequest {
     name: String,
     owner: String,
     repo: String,
     kind: String,
     id: u64,
     token: String,
+}
+
+/// Credentials are sent once to api.github.com. Signed downloads use a new, unauthenticated request.
+#[tauri::command]
+pub async fn github_download(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    request: DownloadRequest,
 ) -> Result<DownloadResult, String> {
+    let DownloadRequest { name, owner, repo, kind, id, token } = request;
     if token.trim().is_empty() {
         return Err("请先登录".into());
     }
@@ -506,5 +512,24 @@ mod response_tests {
             .await
             .is_err());
         assert!(!root.exists());
+    }
+}
+
+#[cfg(test)]
+mod download_request_contract_tests {
+    use super::DownloadRequest;
+
+    #[test]
+    fn decodes_the_frontend_request_and_rejects_missing_credentials() {
+        let value = serde_json::json!({
+            "name": "asset.zip", "owner": "owner", "repo": "repo",
+            "kind": "release", "id": 7, "token": "fixture-token"
+        });
+        let request: DownloadRequest = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(request.id, 7);
+        assert_eq!(request.name, "asset.zip");
+        let mut missing = value;
+        missing.as_object_mut().unwrap().remove("token");
+        assert!(serde_json::from_value::<DownloadRequest>(missing).is_err());
     }
 }

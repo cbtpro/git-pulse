@@ -1,3 +1,4 @@
+import { toolPath } from "../lib/tool-path.mjs";
 import { chromium, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -10,7 +11,7 @@ import { execFileSync } from "node:child_process";
 const origin = process.env.GITPULSE_TEST_URL || "http://localhost:1420";
 const token =
   process.env.GITPULSE_LIVE_AUTH === "1"
-    ? execFileSync("gh", ["auth", "token"], {
+    ? execFileSync(toolPath("gh"), ["auth", "token"], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }).trim()

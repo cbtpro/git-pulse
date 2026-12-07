@@ -1,3 +1,4 @@
+import { trimSlashes } from "../utils/trimSlashes";
 import { ResourceRefreshNotice } from "../components/common/ResourceState";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -161,7 +162,7 @@ function RepositoryContent({
             className="gp-work-path"
             onSubmit={(event) => {
               event.preventDefault();
-              update({ path: pathInput.replace(/^\/+|\/+$/g, "") });
+              update({ path: trimSlashes(pathInput) });
             }}
           >
             <Input

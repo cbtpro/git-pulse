@@ -19,7 +19,7 @@ export function useSessionRenewal(ready: boolean) {
         if (
           checking ||
           !authorizationIsForeground() ||
-          !auth.isLoggedIn ||
+          (!auth.isLoggedIn && !auth.sessionRestoreFailed) ||
           auth.isLoading ||
           auth.authorization
         )

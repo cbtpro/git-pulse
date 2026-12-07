@@ -11,7 +11,10 @@ export function useSafeArea(enabled: boolean) {
       'meta[name="viewport"]',
     );
     if (viewport && !/viewport-fit\s*=\s*cover/.test(viewport.content)) {
-      viewport.content = `${viewport.content.replace(/,?\s*viewport-fit=[^,]*/g, "")}, viewport-fit=cover`;
+      viewport.content = `${viewport.content
+        .split(",")
+        .filter((part) => !part.trim().startsWith("viewport-fit"))
+        .join(",")}, viewport-fit=cover`;
     }
     if (!isTauri() || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
     const root = document.documentElement;

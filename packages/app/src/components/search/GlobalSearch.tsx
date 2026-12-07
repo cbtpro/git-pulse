@@ -136,7 +136,7 @@ function SearchPanel({
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.allSettled([
+    void Promise.allSettled([
       popularSearches(token, controller.signal),
       token
         ? recommendedSearches(token, controller.signal)
@@ -402,6 +402,7 @@ function SearchPanel({
               id={`${id}-${option.id}`}
               key={option.id}
               role="option"
+              tabIndex={-1}
               aria-label={[option.title, option.description]
                 .filter(Boolean)
                 .join(" · ")}

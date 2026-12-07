@@ -15,12 +15,14 @@ it("accepts a file delivered by the native 200 stream handler without opening a 
   native.invoke.mockResolvedValue({ delivered: true, truncated: false });
   await githubDownload("owner", "repo", "release", 7, "fixture", "asset.zip");
   expect(native.invoke).toHaveBeenCalledWith("github_download", {
-    owner: "owner",
-    repo: "repo",
-    kind: "release",
-    id: 7,
-    token: "fixture",
-    name: "asset.zip",
+    request: {
+      owner: "owner",
+      repo: "repo",
+      kind: "release",
+      id: 7,
+      token: "fixture",
+      name: "asset.zip",
+    },
   });
   expect(native.openUrl).not.toHaveBeenCalled();
 });

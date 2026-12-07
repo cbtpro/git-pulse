@@ -24,7 +24,9 @@ function authenticate(key: Uint8Array, iv: Uint8Array, ciphertext: Uint8Array) {
     key: key.subarray(16),
     mode: "hmac",
   });
-  return Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16));
+  return Uint8Array.from(hex.match(/../g)!, (pair) =>
+    Number.parseInt(pair, 16),
+  );
 }
 export function encryptVault(
   key: Uint8Array,

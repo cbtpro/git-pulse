@@ -33,6 +33,7 @@ export interface AuthState {
   loginMode: LoginMode | null;
   accounts: AccountSummary[];
   sessionDurationDays: number;
+  sessionRestoreFailed: boolean;
   setSessionDurationDays: (days: number) => Promise<boolean>;
   activeAccountId: string | null;
   loginWithToken: (token: string) => Promise<boolean>;
@@ -86,18 +87,21 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       if (!isCurrent()) return;
       if (result.success) {
         await TokenManager.updateProfile(account.id, result.profile);
-        if (isCurrent())
+        if (isCurrent()) {
+          if (result.token !== account.token) clearGitHubRequestState();
           set({
+            token: result.token,
             username: result.profile.login,
             userProfile: result.profile,
             accounts: TokenManager.getAccounts(),
           });
+        }
       } else if (result.invalidCredentials) {
         // Only an explicit rejection invalidates the saved session. Offline,
         // timeout and rate-limit responses leave the cached workspace usable.
         clearGitHubRequestState();
         set({ ...signedOut, error: result.error });
-        await TokenManager.removeAccount(account.id);
+        await TokenManager.invalidateAccount(account.id);
         if (current === operation)
           set({
             accounts: TokenManager.getAccounts(),
@@ -143,7 +147,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       controller.signal.throwIfAborted();
       if (!result.success) {
         if (result.invalidCredentials && accountId) {
-          await TokenManager.removeAccount(accountId);
+          await TokenManager.invalidateAccount(accountId);
           controller.signal.throwIfAborted();
           set({
             accounts: TokenManager.getAccounts(),
@@ -185,6 +189,9 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         result.profile,
         controller.signal,
         generation,
+        mode === "oauth"
+          ? TokenManager.getPendingAuthorization()?.oauth
+          : undefined,
       );
       controller.signal.throwIfAborted();
       if (get().token !== result.token) clearGitHubRequestState();
@@ -241,9 +248,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       : null;
     if (
       (current.activeAccountId &&
-        (!saved ||
-          TokenManager.isSessionExpired(saved) ||
-          saved.token !== current.token)) ||
+        (!saved || TokenManager.isSessionExpired(saved))) ||
       (pending &&
         !TokenManager.getPendingAuthorization() &&
         current.authorization)
@@ -255,6 +260,14 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       clearGitHubRequestState();
       set({ ...signedOut, authorization: null, isLoading: false });
     }
+    if (
+      saved?.token &&
+      !TokenManager.isSessionExpired(saved) &&
+      saved.token !== current.token
+    ) {
+      clearGitHubRequestState();
+      set({ token: saved.token });
+    }
     set({
       accounts: TokenManager.getAccounts(),
       sessionDurationDays: TokenManager.getSessionDurationDays(),
@@ -265,6 +278,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     authorization: null,
     accounts: [],
     sessionDurationDays: DEFAULT_SESSION_DAYS,
+    sessionRestoreFailed: false,
     setSessionDurationDays: async (days) => {
       try {
         await TokenManager.setSessionDurationDays(days);
@@ -321,10 +335,18 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       pending?.abort();
       refresh?.abort();
       pending = null;
-      set({ isLoading: false, authorization: null });
+      set({
+        isLoading: false,
+        authorization: null,
+        sessionRestoreFailed: false,
+      });
       const current = operation;
       void TokenManager.clearPendingAuthorization().catch((error) => {
-        if (current === operation) set({ error: errorMessage(error) });
+        if (
+          current === operation &&
+          !(error instanceof DOMException && error.name === "AbortError")
+        )
+          set({ error: errorMessage(error) });
       });
     },
     removeAccount: async (id) => {
@@ -385,7 +407,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       pending?.abort();
       refresh?.abort();
       pending = null;
-      set({ authorization: null });
+      set({ authorization: null, sessionRestoreFailed: false });
       const current = ++operation;
       try {
         const account = await TokenManager.loadSession(true);
@@ -437,8 +459,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
           account.id,
         );
       } catch (error) {
+        // A locked/unavailable system vault is not a GitHub rejection. Keep an
+        // existing in-memory session, and retry restoration on foreground return.
         if (current === operation)
-          set({ ...signedOut, error: errorMessage(error) });
+          set({ error: errorMessage(error), sessionRestoreFailed: true });
       }
     },
   };

@@ -19,6 +19,14 @@ export type AuthResult =
   | { success: true; token: string; profile: UserProfile }
   | { success: false; error: string; invalidCredentials?: boolean };
 
+/** OAuth refresh credentials are persisted only in the encrypted vault. */
+export interface OAuthCredentials {
+  clientId: string;
+  refreshToken: string;
+  accessTokenExpiresAt: number;
+  refreshTokenExpiresAt?: number;
+}
+
 /** Stored only inside the encrypted account vault, never in UI state. */
 export interface PendingAuthorization {
   id: string;
@@ -29,4 +37,5 @@ export interface PendingAuthorization {
   interval: number;
   nextPollAt: number;
   accessToken?: string;
+  oauth?: OAuthCredentials;
 }

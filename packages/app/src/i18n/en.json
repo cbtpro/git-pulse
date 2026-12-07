@@ -782,7 +782,7 @@
   "自定义天数": "Custom days",
   "请输入 1 至 3650 的整数天": "Enter a whole number from 1 to 3650 days",
   "当前有效期：{{days}} 天，设置自动保存在当前设备。": "Current duration: {{days}} days. Saved automatically on this device.",
-  "此设置控制本地登录保持时间。GitHub Token 已过期或授权被撤销时，仍需重新授权。": "This controls the local sign-in duration. An expired or revoked GitHub token still requires authorization again.",
+  "此设置控制本地登录保持时间。支持续期的 GitHub 授权会自动刷新；手动 Token 过期或授权被撤销时需重新授权。": "This setting controls how long you stay signed in locally. GitHub authorization refreshes automatically when supported. Expired personal access tokens or revoked access require signing in again.",
   "本地认证已过期，请重新登录": "Local session expired. Sign in again.",
   "本地认证已过期，请使用同一账号重新登录": "Local session expired. Sign in again with the same account.",
   "认证有效期须为 1 至 3650 的整数天": "Authentication duration must be a whole number from 1 to 3650 days",

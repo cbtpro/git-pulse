@@ -1,3 +1,4 @@
+import { toolPath } from "../lib/tool-path.mjs";
 import {
   cpSync,
   existsSync,
@@ -36,7 +37,7 @@ function walk(directory) {
           const filename = `${label}-${item.name}.tar.gz`;
           if (collected.includes(filename))
             throw new Error(`Duplicate artifact: ${filename}`);
-          execFileSync("tar", [
+          execFileSync(toolPath("tar"), [
             "-czf",
             join(destination, filename),
             "-C",
@@ -66,7 +67,7 @@ if (
 writeFileSync(
   join(destination, "SHA256SUMS.txt"),
   collected
-    .sort()
+    .sort((left, right) => left.localeCompare(right))
     .map(
       (file) =>
         `${createHash("sha256")

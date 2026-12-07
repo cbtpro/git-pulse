@@ -19,12 +19,14 @@ struct ContributionSnapshot: Codable {
   let days: [ContributionDay]
   var ready: Bool { status == "ready" && username != nil && weeks > 0 }
   var locale: Locale { Locale(identifier: language) }
-  func text(_ zh: String, _ tw: String, _ en: String, _ ja: String) -> String {
+  func text(
+    _ simplifiedChinese: String, _ traditionalChinese: String, _ english: String, _ japanese: String
+  ) -> String {
     switch language {
-    case "zh-CN": return zh
-    case "zh-TW": return tw
-    case "ja": return ja
-    default: return en
+    case "zh-CN": return simplifiedChinese
+    case "zh-TW": return traditionalChinese
+    case "ja": return japanese
+    default: return english
     }
   }
   var emptyMessage: String {

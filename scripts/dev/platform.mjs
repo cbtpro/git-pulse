@@ -231,10 +231,15 @@ export async function execute(mode, platform, extra = []) {
         const booted = compatibleBootedIOSSimulator(
           JSON.parse(devices.text).devices,
           // XcodeGen is the source for the native deployment target.
-          readFileSync(
-            join(app, "src-tauri/gen/apple/project.yml"),
-            "utf8",
-          ).match(/^\s+iOS:\s*["']?(\d+(?:\.\d+){0,2})/m)?.[1] ||
+          readFileSync(join(app, "src-tauri/gen/apple/project.yml"), "utf8")
+            .split(/\r?\n/)
+            .map((line) => line.trimStart())
+            .find((line) => line.startsWith("iOS:"))
+            ?.slice(4)
+            .trim()
+            .replaceAll('"', "")
+            .replaceAll("'", "")
+            .match(/^\d+(?:\.\d+){0,2}/)?.[0] ||
             config.bundle?.iOS?.minimumSystemVersion ||
             "15.0",
         );

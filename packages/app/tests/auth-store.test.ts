@@ -214,7 +214,7 @@ describe("multiple accounts", () => {
     ).toBe(true);
   });
 
-  it("keeps the current account when adding or switching fails, and removes only revoked credentials", async () => {
+  it("keeps the current account when adding or switching fails, and retains revoked accounts for reauthorization", async () => {
     await addBoth();
     fetchMock.mockRejectedValueOnce(new TypeError("offline"));
     expect(await useAuthStore.getState().switchAccount("1")).toBe(false);
@@ -227,8 +227,14 @@ describe("multiple accounts", () => {
     fetchMock.mockResolvedValueOnce(response({}, 401));
     expect(await useAuthStore.getState().switchAccount("1")).toBe(false);
     expect(TokenManager.getAccounts().map((account) => account.id)).toEqual([
+      "1",
       "2",
     ]);
+    expect(TokenManager.getAccount("1")?.token).toBe("");
+    expect(
+      TokenManager.getAccounts().find((account) => account.id === "1")
+        ?.requiresReauthorization,
+    ).toBe(true);
     fetchMock.mockResolvedValueOnce(response({}, 401));
     expect(
       await useAuthStore.getState().loginWithToken("invalid-fixture"),
@@ -302,7 +308,7 @@ describe("cached startup", () => {
       isLoading: false,
       userProfile: profile,
     });
-    expect(finish).toBeTypeOf("function");
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
     finish(response({ ...profile, name: "Fresh profile" }));
     await vi.waitFor(() =>
       expect(useAuthStore.getState().userProfile?.name).toBe("Fresh profile"),
@@ -330,7 +336,7 @@ describe("cached startup", () => {
     expect(TokenManager.getToken()).toBe("cached-token");
   });
 
-  it("removes only a revoked cached account and clears its displayed workspace", async () => {
+  it("retains a revoked cached account and its data while clearing displayed credentials", async () => {
     await TokenManager.saveSession("other-token", "other", "token", {
       ...profile,
       id: 2,
@@ -348,7 +354,10 @@ describe("cached startup", () => {
       expect(useAuthStore.getState().isLoggedIn).toBe(false),
     );
     await vi.waitFor(() =>
-      expect(useAuthStore.getState().accounts.map((a) => a.id)).toEqual(["2"]),
+      expect(
+        useAuthStore.getState().accounts.find((a) => a.id === "1")
+          ?.requiresReauthorization,
+      ).toBe(true),
     );
     expect(useAuthStore.getState().error).toContain("过期");
     expect(TokenManager.getToken()).toBeNull();
@@ -512,4 +521,49 @@ it("keeps the displayed authorization after a transient profile failure on retur
   expect(useAuthStore.getState().token).toBe("checkpoint-token");
   expect(useAuthStore.getState().authorization).toBeNull();
   vi.unstubAllEnvs();
+});
+
+it("keeps an existing login when the native vault is temporarily unavailable", async () => {
+  fetchMock.mockResolvedValue(response(profile));
+  await useAuthStore.getState().loginWithToken("retained-token");
+  vi.spyOn(TokenManager, "loadSession").mockRejectedValueOnce(
+    new Error("system vault locked"),
+  );
+  await useAuthStore.getState().checkAuth();
+  expect(useAuthStore.getState()).toMatchObject({
+    isLoggedIn: true,
+    token: "retained-token",
+    error: "system vault locked",
+  });
+});
+it("transfers the checkpointed refresh grant into the encrypted saved account", async () => {
+  const grant = {
+    clientId: "public-id",
+    refreshToken: "private-refresh",
+    accessTokenExpiresAt: Date.now() + 28800000,
+  };
+  vi.spyOn(deviceAuth, "authorizeWithGitHub").mockImplementation(async () => {
+    await TokenManager.savePendingAuthorization(
+      {
+        id: "test-grant",
+        clientId: "public-id",
+        deviceCode: "test-code",
+        userCode: "ABCD-EFGH",
+        expiresAt: Date.now() + 900000,
+        nextPollAt: Date.now(),
+        interval: 5,
+        accessToken: "short-access",
+        oauth: grant,
+      },
+      new AbortController().signal,
+    );
+    return "short-access";
+  });
+  fetchMock.mockResolvedValue(response(profile));
+  expect(await useAuthStore.getState().loginWithGitHub()).toBe(true);
+  expect(TokenManager.getActiveAccount()?.oauth).toEqual(grant);
+  expect(TokenManager.getPendingAuthorization()).toBeNull();
+  expect(JSON.stringify(useAuthStore.getState().accounts)).not.toContain(
+    "private-refresh",
+  );
 });

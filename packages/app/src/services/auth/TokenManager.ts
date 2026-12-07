@@ -9,6 +9,9 @@ import {
 import { searchIntent } from "../../utils/searchIntent";
 import { SEARCH_CATEGORIES, type SearchHistoryEntry } from "../../types/search";
 import type { UserProfile, PendingAuthorization } from "../../types/auth";
+import { requestGitHubOAuth } from "./GitHubOAuthTransport";
+import { oauthCredentials } from "./OAuthCredentials";
+import type { OAuthCredentials } from "../../types/auth";
 import { SecureStorage } from "./SecureStorage";
 
 export const DEFAULT_SESSION_DAYS = 30;
@@ -29,8 +32,13 @@ export interface SavedAccount {
   customPins?: string[];
   workspace?: AccountWorkspace;
   sessionExpiresAt?: number;
+  oauth?: OAuthCredentials;
+  requiresReauthorization?: boolean;
 }
-export type AccountSummary = Omit<SavedAccount, "token" | "workspace">;
+export type AccountSummary = Omit<
+  SavedAccount,
+  "token" | "workspace" | "oauth"
+>;
 interface AccountVault {
   version: 2;
   generation?: string;
@@ -84,6 +92,7 @@ function validateVault(value: unknown): AccountVault {
 export class TokenManager {
   private static vault = emptyVault();
   private static revision = 0;
+  private static rotatedTokens = new Map<string, string>();
   private static queue: Promise<unknown> = Promise.resolve();
 
   private static serialize<T>(operation: () => Promise<T>): Promise<T> {
@@ -114,9 +123,10 @@ export class TokenManager {
   }
   static isSessionExpired(account: AccountSummary) {
     return (
-      account.sessionExpiresAt !== undefined &&
-      (!Number.isFinite(account.sessionExpiresAt) ||
-        account.sessionExpiresAt <= Date.now())
+      account.requiresReauthorization === true ||
+      (account.sessionExpiresAt !== undefined &&
+        (!Number.isFinite(account.sessionExpiresAt) ||
+          account.sessionExpiresAt <= Date.now()))
     );
   }
   static getSessionDurationDays() {
@@ -152,7 +162,8 @@ export class TokenManager {
   }
   static getAccounts(): AccountSummary[] {
     return this.vault.accounts.map(
-      ({ token: _token, workspace: _workspace, ...account }) => account,
+      ({ token: _token, workspace: _workspace, oauth: _oauth, ...account }) =>
+        account,
     );
   }
 
@@ -263,6 +274,8 @@ export class TokenManager {
                     profile: old.profile,
                     username: old.username,
                     sessionExpiresAt: old.sessionExpiresAt,
+                    oauth: old.oauth,
+                    requiresReauthorization: old.requiresReauthorization,
                   },
                 ]
               : [];
@@ -378,6 +391,7 @@ export class TokenManager {
     profile?: UserProfile,
     signal?: AbortSignal,
     generation = this.getGeneration(),
+    oauth?: OAuthCredentials,
   ): Promise<void> {
     return this.mutate(
       (latest) => {
@@ -411,6 +425,12 @@ export class TokenManager {
           username,
           mode,
           profile,
+          requiresReauthorization: false,
+          oauth:
+            mode === "oauth"
+              ? (oauth ??
+                (existing?.token === token ? existing.oauth : undefined))
+              : undefined,
           sessionExpiresAt: Date.now() + days * DAY_MS,
         };
         const { pendingAuthorization: _pending, ...rest } = latest;
@@ -427,8 +447,99 @@ export class TokenManager {
       generation,
     ).then(() => this.deleteLegacy());
   }
+  /** Rotate once under the vault queue; concurrent foreground checks share the new pair. */
+  static refreshOAuthToken(
+    token: string,
+    signal: AbortSignal,
+    force = false,
+  ): Promise<string> {
+    const revision = this.revision;
+    return this.serialize(async () => {
+      signal.throwIfAborted();
+      const raw = await SecureStorage.read();
+      const latest = raw ? validateVault(JSON.parse(raw)) : emptyVault();
+      const replacement = this.rotatedTokens.get(token);
+      if (
+        replacement &&
+        latest.accounts.some(
+          (item) => item.token === replacement && !this.isSessionExpired(item),
+        )
+      )
+        return replacement;
+      const account = latest.accounts.find((item) => item.token === token);
+      if (!account || this.isSessionExpired(account) || !account.oauth)
+        return token;
+      const oauth = account.oauth;
+      if (!force && oauth.accessTokenExpiresAt > Date.now() + 60_000)
+        return token;
+      if (
+        oauth.refreshTokenExpiresAt !== undefined &&
+        oauth.refreshTokenExpiresAt <= Date.now()
+      )
+        return token;
+      const response = await requestGitHubOAuth(
+        "oauth/access_token",
+        {
+          client_id: oauth.clientId,
+          grant_type: "refresh_token",
+          refresh_token: oauth.refreshToken,
+        },
+        signal,
+      );
+      if (response.error === "bad_refresh_token") return token;
+      const renewed = oauthCredentials(response, oauth.clientId);
+      if (
+        typeof response.access_token !== "string" ||
+        !response.access_token.trim() ||
+        !renewed
+      )
+        throw new Error("GitHub 授权服务暂时不可用，请稍后重试");
+      const nextToken = response.access_token;
+      // Persist both tokens before profile fetching: refresh tokens are single use.
+      const saved = await SecureStorage.update((current) => {
+        const vault = current
+          ? validateVault(JSON.parse(current))
+          : emptyVault();
+        if (
+          revision !== this.revision ||
+          vault.generation !== latest.generation
+        )
+          throw new DOMException("Canceled", "AbortError");
+        return JSON.stringify({
+          ...vault,
+          accounts: vault.accounts.map((item) =>
+            item.id === account.id &&
+            item.token === token &&
+            item.oauth?.refreshToken === oauth.refreshToken
+              ? { ...item, token: nextToken, oauth: renewed }
+              : item,
+          ),
+        });
+      });
+      this.vault = saved ? validateVault(JSON.parse(saved)) : emptyVault();
+      this.rotatedTokens.set(token, nextToken);
+      if (this.rotatedTokens.size > 16)
+        this.rotatedTokens.delete(this.rotatedTokens.keys().next().value!);
+      this.announce();
+      return (
+        this.vault.accounts.find((item) => item.id === account.id)?.token ??
+        token
+      );
+    });
+  }
+  static invalidateAccount(id: string): Promise<void> {
+    return this.mutate((latest) => ({
+      ...latest,
+      accounts: latest.accounts.map((account) =>
+        account.id === id
+          ? { ...account, requiresReauthorization: true }
+          : account,
+      ),
+    }));
+  }
   static removeAccount(id: string): Promise<void> {
     ++this.revision;
+    this.rotatedTokens.clear();
     return this.mutate((latest) => ({
       ...latest,
       pendingAuthorization: undefined,
@@ -534,6 +645,7 @@ export class TokenManager {
   }
   static clearAll(): Promise<void> {
     ++this.revision;
+    this.rotatedTokens.clear();
     this.clearPassword();
     return this.serialize(async () => {
       const next = { ...emptyVault(), generation: crypto.randomUUID() };

@@ -30,7 +30,7 @@ pub fn unseal(key: &[u8], data: &[u8]) -> Result<String, String> {
     if key.len() != KEY_SIZE
         || data.len() < 68
         || !data.starts_with(MAGIC)
-        || (data.len() - 52) % 16 != 0
+        || !(data.len() - 52).is_multiple_of(16)
     {
         return Err(invalid.into());
     }

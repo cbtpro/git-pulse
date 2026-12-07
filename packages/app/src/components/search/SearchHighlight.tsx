@@ -19,7 +19,7 @@ function plainTokens(text: string): SearchToken[] {
 }
 export function tokenizeSearch(value: string): SearchToken[] {
   const pattern =
-    /(-?[\w-]+:)("(?:\\.|[^"\\])*"?|[^\s]*)|"(?:\\.|[^"\\])*"?|\b(?:AND|OR|NOT)\b/g;
+    /(?<![\w-])(-?[\w-]+:)("(?:\\.|[^"\\])*"?|[^\s]*)|"(?:\\.|[^"\\])*"?|\b(?:AND|OR|NOT)\b/g;
   const result: SearchToken[] = [];
   let start = 0;
   for (const match of value.matchAll(pattern)) {

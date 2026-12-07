@@ -20,7 +20,7 @@ enum AppleIdentityStore {
     kSecClass as String: kSecClassGenericPassword,
     kSecAttrService as String: "com.chenbitao.gitpulse.apple-identity",
     kSecAttrAccount as String: "current-user",
-    kSecAttrSynchronizable as String: false,
+    kSecAttrSynchronizable as String: false
   ]
   static func read() throws -> AppleIdentity? {
     var request = query

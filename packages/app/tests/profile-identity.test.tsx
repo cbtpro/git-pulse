@@ -251,10 +251,12 @@ it("explains rate limiting without asking the user to authorize again", async ()
       onShowLogin={vi.fn()}
     />,
   );
-  expect(
-    await screen.findByText(
-      "当前账号的 GitHub 请求次数已达上限，请等待额度恢复后重试。",
-    ),
-  ).toBeTruthy();
+  for (const name of ["身份徽章", "我的组织"]) {
+    expect(
+      await within(screen.getByRole("region", { name })).findByText(
+        "当前账号的 GitHub 请求次数已达上限，请等待额度恢复后重试。",
+      ),
+    ).toBeTruthy();
+  }
   expect(screen.queryByRole("button", { name: "重新登录" })).toBeNull();
 });

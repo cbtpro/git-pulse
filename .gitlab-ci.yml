@@ -1,0 +1,90 @@
+stages: [verify, native, analyze]
+variables:
+  GIT_DEPTH: "0"
+  PNPM_STORE_DIR: .pnpm-store
+  SONAR_HOST_URL: http://127.0.0.1:19000
+verify:
+  stage: verify
+  image: node:24-bookworm
+  tags: [linux]
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10.34.9 --activate
+    - pnpm config set store-dir "$PNPM_STORE_DIR"
+    - pnpm install --frozen-lockfile
+  script:
+    - pnpm type-check
+    - pnpm lint
+    - pnpm -F @gitpulse/app exec vitest run --coverage
+    - pnpm exec c8 --all --include="scripts/**/*.mjs" --exclude="scripts/**/*.test.mjs" --reporter=lcov --reports-dir=artifacts/code-quality/scripts-coverage node --test scripts/ci/scripts.test.mjs scripts/dev/*.test.mjs scripts/quality/*.test.mjs
+    - node scripts/quality/prepare-coverage.mjs
+    - node scripts/quality/inventory.mjs
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store/]
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      [
+        artifacts/code-quality/coverage/,
+        artifacts/code-quality/scripts-coverage/,
+        artifacts/code-quality/inventory.json,
+      ]
+native:
+  stage: native
+  tags: [macos]
+  script:
+    - export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
+    - pnpm install --frozen-lockfile
+    - pnpm exec c8 --include="scripts/quality/native.mjs" --include="scripts/lib/tool-path.mjs" --reporter=lcov --reports-dir=artifacts/code-quality/native-scripts-coverage node scripts/quality/native.mjs
+    - cargo llvm-cov --manifest-path packages/app/src-tauri/Cargo.toml --lib --lcov --output-path artifacts/code-quality/rust-lcov.info
+    - |
+      pnpm -F @gitpulse/app exec vite --host 127.0.0.1 --port 1439 --strictPort > /tmp/mahe-ci-vite-${CI_JOB_ID}.log 2>&1 &
+      MAHE_VITE_PID=$!
+      trap 'kill "$MAHE_VITE_PID" 2>/dev/null || true' EXIT
+      for attempt in $(seq 1 30); do
+        if curl -fsS http://127.0.0.1:1439/ >/dev/null; then break; fi
+        sleep 1
+      done
+      GITPULSE_TEST_URL=http://127.0.0.1:1439 pnpm exec c8 --include="scripts/qa/settings-overflow.mjs" --reporter=lcov --reports-dir=artifacts/code-quality/browser-scripts-coverage node scripts/qa/settings-overflow.mjs
+    - node scripts/quality/prepare-coverage.mjs
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      [
+        artifacts/code-quality/swiftlint.json,
+        artifacts/code-quality/swift-typecheck.log,
+        artifacts/code-quality/ruby-syntax.log,
+        artifacts/code-quality/clippy.jsonl,
+        artifacts/code-quality/clippy.log,
+        artifacts/code-quality/native-summary.json,
+        artifacts/code-quality/native-scripts-coverage/,
+        artifacts/code-quality/browser-scripts-coverage/,
+        review-artifacts/settings-overflow/,
+        artifacts/code-quality/rust-lcov.info,
+        artifacts/code-quality/shellcheck.json,
+      ]
+sonarqube:
+  stage: analyze
+  # Host scanner avoids another JVM inside the shared Docker memory budget.
+  tags: [macos]
+  needs: [verify, native]
+  script:
+    - node scripts/quality/inventory.mjs
+    - node scripts/quality/scan.mjs
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      [
+        .scannerwork/report-task.txt,
+        artifacts/code-quality/sonar-scanner.log,
+        artifacts/code-quality/coverage-import-audit.json,
+        artifacts/code-quality/analysis-diagnostics.json,
+        artifacts/code-quality/scan-audit.json,
+        artifacts/code-quality/sonar-components.json,
+        artifacts/code-quality/sonar-issues.json,
+      ]

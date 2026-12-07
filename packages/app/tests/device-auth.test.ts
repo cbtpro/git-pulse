@@ -303,3 +303,26 @@ it("uses native suspend/resume even if the WebView reports itself visible", asyn
   expect(request).toHaveBeenCalledTimes(2);
   delete appWindow.__GITPULSE_APP_ACTIVE__;
 });
+
+it("checkpoints OAuth expiry and refresh credentials before returning the access token", async () => {
+  request
+    .mockResolvedValueOnce(code)
+    .mockResolvedValueOnce({
+      access_token: "short-lived",
+      expires_in: 28800,
+      refresh_token: "private-refresh",
+      refresh_token_expires_in: 15897600,
+    });
+  const promise = authorizeWithGitHub(
+    vi.fn(),
+    new AbortController().signal,
+    "public-id",
+  );
+  await vi.advanceTimersByTimeAsync(5000);
+  await expect(promise).resolves.toBe("short-lived");
+  expect(TokenManager.getPendingAuthorization()?.oauth).toMatchObject({
+    clientId: "public-id",
+    refreshToken: "private-refresh",
+    accessTokenExpiresAt: Date.now() + 28800000,
+  });
+});

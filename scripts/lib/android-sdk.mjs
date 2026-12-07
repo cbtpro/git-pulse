@@ -94,9 +94,21 @@ export function findAndroidPlatform(sdkRoot, requestedApi) {
     const properties = Object.fromEntries(
       readOptional(join(directory, "source.properties"))
         .split(/\r?\n/)
-        .map((line) => /^\s*([^#!\s=]+)\s*=\s*(.*?)\s*$/.exec(line))
-        .filter(Boolean)
-        .map((match) => [match[1], match[2]]),
+        .map((line) => line.trim())
+        .filter(
+          (line) =>
+            line &&
+            !line.startsWith("#") &&
+            !line.startsWith("!") &&
+            line.includes("="),
+        )
+        .map((line) => {
+          const separator = line.indexOf("=");
+          return [
+            line.slice(0, separator).trim(),
+            line.slice(separator + 1).trim(),
+          ];
+        }),
     );
     const xml = readOptional(join(directory, "package.xml"));
     const xmlValue = (name) =>

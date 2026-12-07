@@ -42,11 +42,12 @@ export function searchIntent(input: string): {
       searchQuery: query.replace(/is:\s+/g, "is:"),
       repositoryQuery: query,
     };
-  const prefix =
-    /^(repo|user|org|topic|code|commit|issue|pr|pages):\s*(.*)$/i.exec(query);
+  const prefix = /^(repo|user|org|topic|code|commit|issue|pr|pages):/i.exec(
+    query,
+  );
   if (prefix) {
     const type = prefix[1].toLowerCase(),
-      text = prefix[2];
+      text = query.slice(prefix[0].length).trimStart();
     const repositoryQuery = `${type}:${text}`;
     return {
       scope: aliases[type],

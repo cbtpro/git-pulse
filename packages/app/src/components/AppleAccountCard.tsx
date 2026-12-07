@@ -107,6 +107,8 @@ export function AppleAccountCard() {
         />
       )}
       <Modal
+        className="gp-account-delete-modal"
+        style={{ width: "min(520px, calc(100vw - 32px))" }}
         visible={confirming}
         title={t("删除本机账号")}
         okText={t("确认删除本机账号")}
