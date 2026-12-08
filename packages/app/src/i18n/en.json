@@ -830,5 +830,6 @@
   "无法打开 Apple 账号页面，请在系统设置中管理授权。": "Could not open your Apple Account page. Manage authorization in system Settings.",
   "确认删除本机账号": "Delete local account permanently",
   "此操作会删除本机的 Apple 身份、所有 GitHub 凭证、离线副本及草稿，无法撤销。不会删除 GitHub 网站上的账号或仓库，也不会取消 App Store 购买。": "This permanently deletes your Apple identity, all GitHub credentials, offline copies and drafts from this device. It does not delete accounts or repositories on GitHub or cancel App Store purchases.",
-  "隐私政策": "Privacy Policy"
+  "隐私政策": "Privacy Policy",
+  "GitHub 拒绝续期凭据，请重新授权；若仍失败，请检查 GitHub 登录配置。": "GitHub rejected the renewal credentials. Authorize again; if it still fails, check the GitHub sign-in configuration."
 }

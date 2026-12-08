@@ -78,7 +78,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       !controller.signal.aborted &&
       current === operation &&
       get().activeAccountId === account.id &&
-      get().token === account.token;
+      (get().token === account.token ||
+        get().token === TokenManager.getAccount(account.id)?.token);
     try {
       const result = await GitHubAuthService.loginWithToken(
         account.token,
@@ -88,15 +89,17 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       if (result.success) {
         await TokenManager.updateProfile(account.id, result.profile);
         if (isCurrent()) {
-          if (result.token !== account.token) clearGitHubRequestState();
+          const token =
+            TokenManager.getAccount(account.id)?.token || result.token;
+          if (get().token !== token) clearGitHubRequestState();
           set({
-            token: result.token,
+            token,
             username: result.profile.login,
             userProfile: result.profile,
             accounts: TokenManager.getAccounts(),
           });
         }
-      } else if (result.invalidCredentials) {
+      } else if (result.invalidCredentials && get().token === account.token) {
         // Only an explicit rejection invalidates the saved session. Offline,
         // timeout and rate-limit responses leave the cached workspace usable.
         clearGitHubRequestState();

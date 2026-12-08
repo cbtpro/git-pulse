@@ -27,7 +27,7 @@
     "targets": "all",
     "iOS": {
       "minimumSystemVersion": "17.4",
-      "bundleVersion": "9"
+      "bundleVersion": "13"
     },
     "icon": [
       "icons/32x32.png",

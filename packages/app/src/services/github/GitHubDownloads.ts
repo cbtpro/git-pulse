@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { TokenManager } from "../auth/TokenManager";
 import { requestGitHub } from "./GitHubService";
 import { repoApiPath } from "./RepositoryService";
 interface DownloadResult {
@@ -20,6 +21,10 @@ export async function githubDownload(
   if (!token) throw new Error("请先登录");
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error("下载地址无效");
   if (isTauri()) {
+    token = await TokenManager.refreshOAuthToken(
+      token,
+      new AbortController().signal,
+    );
     const result = await invoke<DownloadResult>("github_download", {
       request: { name, owner, repo, kind, id, token },
     });

@@ -1,4 +1,5 @@
 import { isTauri, invoke } from "@tauri-apps/api/core";
+import { TokenManager } from "../auth/TokenManager";
 import { repositoryBlob } from "./RepositoryBrowser";
 import type { RepoContent } from "./RepositoryService";
 import type { FileContext } from "./RepositoryFiles";
@@ -14,14 +15,21 @@ export async function downloadRepositoryFile(
     throw new Error("文件版本无效，请刷新后重试。");
   if (file.size > 20_000_000)
     throw new Error("文件超过下载或预览限制（20 MB），请在 GitHub 查看。");
-  if (isTauri())
+  if (isTauri()) {
+    const token = context.token
+      ? await TokenManager.refreshOAuthToken(
+          context.token,
+          new AbortController().signal,
+        )
+      : context.token;
     return invoke("repository_download", {
       owner: context.owner,
       repo: context.name,
       sha: file.sha,
       name: file.name,
-      token: context.token,
+      token,
     });
+  }
   const blob = await repositoryBlob(
     context.owner,
     context.name,

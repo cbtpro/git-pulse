@@ -447,6 +447,15 @@ export class TokenManager {
       generation,
     ).then(() => this.deleteLegacy());
   }
+  private static latestRotatedToken(token: string) {
+    const seen = new Set<string>();
+    while (this.rotatedTokens.has(token) && !seen.has(token)) {
+      seen.add(token);
+      token = this.rotatedTokens.get(token)!;
+    }
+    return token;
+  }
+
   /** Rotate once under the vault queue; concurrent foreground checks share the new pair. */
   static refreshOAuthToken(
     token: string,
@@ -454,29 +463,44 @@ export class TokenManager {
     force = false,
   ): Promise<string> {
     const revision = this.revision;
+    const known = this.vault.accounts.find(
+      (item) => item.token === this.latestRotatedToken(token),
+    );
+    // Explicit credentials outside this vault are never replaced by another account.
+    if (!known)
+      return signal.aborted
+        ? Promise.reject(signal.reason)
+        : Promise.resolve(token);
+    // Normal API reads need no serialized Keychain/decryption round trip.
+    if (
+      !force &&
+      !signal.aborted &&
+      known &&
+      !this.isSessionExpired(known) &&
+      (!known.oauth || known.oauth.accessTokenExpiresAt > Date.now() + 60_000)
+    )
+      return Promise.resolve(known.token);
     return this.serialize(async () => {
       signal.throwIfAborted();
       const raw = await SecureStorage.read();
       const latest = raw ? validateVault(JSON.parse(raw)) : emptyVault();
-      const replacement = this.rotatedTokens.get(token);
-      if (
-        replacement &&
-        latest.accounts.some(
-          (item) => item.token === replacement && !this.isSessionExpired(item),
-        )
-      )
-        return replacement;
-      const account = latest.accounts.find((item) => item.token === token);
+      const effectiveToken = this.latestRotatedToken(token);
+      const account = latest.accounts.find(
+        (item) => item.token === effectiveToken,
+      );
       if (!account || this.isSessionExpired(account) || !account.oauth)
         return token;
       const oauth = account.oauth;
-      if (!force && oauth.accessTokenExpiresAt > Date.now() + 60_000)
-        return token;
+      if (
+        (!force || effectiveToken !== token) &&
+        oauth.accessTokenExpiresAt > Date.now() + 60_000
+      )
+        return account.token;
       if (
         oauth.refreshTokenExpiresAt !== undefined &&
         oauth.refreshTokenExpiresAt <= Date.now()
       )
-        return token;
+        return account.token;
       const response = await requestGitHubOAuth(
         "oauth/access_token",
         {
@@ -486,7 +510,11 @@ export class TokenManager {
         },
         signal,
       );
-      if (response.error === "bad_refresh_token") return token;
+      if (response.error === "bad_refresh_token") return account.token;
+      if (response.error === "incorrect_client_credentials")
+        throw new Error(
+          "GitHub 拒绝续期凭据，请重新授权；若仍失败，请检查 GitHub 登录配置。",
+        );
       const renewed = oauthCredentials(response, oauth.clientId);
       if (
         typeof response.access_token !== "string" ||
@@ -509,7 +537,7 @@ export class TokenManager {
           ...vault,
           accounts: vault.accounts.map((item) =>
             item.id === account.id &&
-            item.token === token &&
+            item.token === account.token &&
             item.oauth?.refreshToken === oauth.refreshToken
               ? { ...item, token: nextToken, oauth: renewed }
               : item,
@@ -517,9 +545,11 @@ export class TokenManager {
         });
       });
       this.vault = saved ? validateVault(JSON.parse(saved)) : emptyVault();
-      this.rotatedTokens.set(token, nextToken);
+      this.rotatedTokens.set(account.token, nextToken);
       if (this.rotatedTokens.size > 16)
         this.rotatedTokens.delete(this.rotatedTokens.keys().next().value!);
+      // This WebView must update its account sources too, not just other tabs.
+      this.listeners.forEach((notify) => notify());
       this.announce();
       return (
         this.vault.accounts.find((item) => item.id === account.id)?.token ??

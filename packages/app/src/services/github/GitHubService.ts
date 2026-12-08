@@ -95,13 +95,17 @@ type RequestOptions = Pick<RequestInit, "method" | "body"> & {
   accept?: string;
   maxBytes?: number;
 };
-export function requestGitHub<T>(
+export async function requestGitHub<T>(
   path: string,
   token: string | null,
   signal: AbortSignal,
   options: RequestOptions = {},
 ): Promise<{ data: T; hasNext: boolean }> {
-  const credential = token?.trim() || TokenManager.getToken();
+  let credential = token?.trim() || TokenManager.getToken();
+  signal.throwIfAborted();
+  if (credential)
+    credential = await TokenManager.refreshOAuthToken(credential, signal);
+  signal.throwIfAborted();
   if (
     (!options.method || options.method === "GET") &&
     !options.responseType &&
@@ -171,16 +175,29 @@ async function performGitHubRequest<T>(
     20000,
   );
   try {
-    const response = await fetch(`https://api.github.com${path}`, {
-      method: options.method,
-      body: options.body,
-      headers: {
-        Accept: options.accept || "application/vnd.github+json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: controller.signal,
-    });
+    const send = () =>
+      fetch(`https://api.github.com${path}`, {
+        method: options.method,
+        body: options.body,
+        headers: {
+          Accept: options.accept || "application/vnd.github+json",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        signal: controller.signal,
+      });
+    let response = await send();
+    if (response.status === 401 && token) {
+      const replacement = await TokenManager.refreshOAuthToken(
+        token,
+        controller.signal,
+        true,
+      );
+      if (replacement !== token) {
+        token = replacement;
+        response = await send();
+      }
+    }
     const rememberLimit = (secondary = false) => {
       const { error, all } = rateLimitError(token, response, secondary);
       if (!cooldowns.has(token || "guest")) {

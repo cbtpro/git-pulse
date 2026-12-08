@@ -50,3 +50,33 @@ it("preserves bounded job log results", async () => {
     await githubDownload("owner", "repo", "job", 7, "fixture", "job.txt"),
   ).toEqual({ text: "log", truncated: true });
 });
+
+it("refreshes saved OAuth credentials before handing a native download to Rust", async () => {
+  const { TokenManager } = await import("../src/services/auth/TokenManager");
+  const refresh = vi
+    .spyOn(TokenManager, "refreshOAuthToken")
+    .mockResolvedValue("fresh-download-token");
+  native.invoke.mockResolvedValue({ delivered: true, truncated: false });
+  await githubDownload(
+    "owner",
+    "repo",
+    "release",
+    7,
+    "stale-download-token",
+    "asset.zip",
+  );
+  expect(refresh).toHaveBeenCalledWith(
+    "stale-download-token",
+    expect.any(AbortSignal),
+  );
+  expect(native.invoke).toHaveBeenCalledWith("github_download", {
+    request: {
+      owner: "owner",
+      repo: "repo",
+      kind: "release",
+      id: 7,
+      token: "fresh-download-token",
+      name: "asset.zip",
+    },
+  });
+});
