@@ -5,6 +5,7 @@ import { App } from "../src/App";
 import { resources, i18n } from "../src/i18n";
 import { usePreferencesStore } from "../src/stores/preferencesStore";
 import { formatDate, formatNumber } from "../src/utils/format";
+import { systemLanguage } from "../src/i18n/languages";
 import { RequestError } from "../src/components/common/ResourceState";
 
 // This suite verifies live localization, not Vite's cold module transforms.
@@ -40,6 +41,7 @@ afterEach(() => {
       safeArea: true,
     }),
   );
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -152,4 +154,87 @@ it("ignores an unsupported persisted language without losing display preferences
   await usePreferencesStore.persist.rehydrate();
   expect(i18n.language).toBe("zh-CN");
   expect(usePreferencesStore.getState().density).toBe("compact");
+});
+
+it.each([
+  [["en-US"], "en"],
+  [["en-GB"], "en"],
+  [["ja-JP"], "ja"],
+  [["zh-CN"], "zh-CN"],
+  [["zh-SG"], "zh-CN"],
+  [["zh-TW"], "zh-TW"],
+  [["zh-HK"], "zh-TW"],
+  [["zh-MO"], "zh-TW"],
+  [["zh-Hans-HK"], "zh-CN"],
+  [["zh-Hant-CN"], "zh-TW"],
+  [["zh_Hant_TW"], "zh-TW"],
+  [["fr-FR", "ja-JP"], "ja"],
+  [["invalid_locale_!", "en-AU"], "en"],
+  [["de-DE"], "en"],
+  [[], "en"],
+])("maps preferred system languages %j to %s", (preferred, language) => {
+  expect(systemLanguage(preferred)).toBe(language);
+});
+
+it("defaults new installations to system without persisting a resolved language", async () => {
+  expect(usePreferencesStore.getInitialState().language).toBe("system");
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["ja-JP"]);
+  act(() => usePreferencesStore.setState({ language: "system" }));
+  expect(i18n.language).toBe("ja");
+  const saved = localStorage.getItem("gitpulse-preferences")!;
+  expect(JSON.parse(saved).state.language).toBe("system");
+  act(() => usePreferencesStore.getState().setLanguage("en"));
+  localStorage.setItem("gitpulse-preferences", saved);
+  await act(async () => {
+    await usePreferencesStore.persist.rehydrate();
+  });
+  expect(usePreferencesStore.getState().language).toBe("system");
+  expect(i18n.language).toBe("ja");
+  vi.restoreAllMocks();
+});
+
+it("follows system changes in the live UI and keeps explicit choices fixed", async () => {
+  const preferred = vi
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["en-US"]);
+  act(() => usePreferencesStore.getState().setLanguage("system"));
+  const user = userEvent.setup();
+  await act(async () => {
+    render(<App />);
+    await vi.dynamicImportSettled();
+  });
+  expect(
+    await screen.findByRole("heading", {
+      name: "Account & appearance",
+      level: 1,
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("combobox", { name: "Language" }).textContent,
+  ).toContain("System");
+  preferred.mockReturnValue(["zh-Hant-TW"]);
+  act(() => window.dispatchEvent(new Event("languagechange")));
+  expect(
+    screen.getByRole("heading", { name: "帳號與外觀", level: 1 }),
+  ).toBeTruthy();
+  expect(document.documentElement.lang).toBe("zh-TW");
+  act(() => usePreferencesStore.getState().setLanguage("ja"));
+  preferred.mockReturnValue(["en-US"]);
+  act(() => window.dispatchEvent(new Event("languagechange")));
+  expect(i18n.language).toBe("ja");
+  await user.click(screen.getByRole("combobox", { name: i18n.t("界面语言") }));
+  const choice = screen.getByRole("option", {
+    name: "システムに合わせる",
+    exact: true,
+  });
+  await waitFor(() =>
+    expect(getComputedStyle(choice).pointerEvents).not.toBe("none"),
+  );
+  await user.click(choice);
+  expect(usePreferencesStore.getState().language).toBe("system");
+  expect(i18n.language).toBe("en");
+  preferred.mockReturnValue(["ja-JP"]);
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  expect(i18n.language).toBe("ja");
+  vi.restoreAllMocks();
 });

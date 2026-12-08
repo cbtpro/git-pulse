@@ -1,6 +1,7 @@
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { usePreferencesStore } from "../stores/preferencesStore";
+import { resolveLanguage } from "./languages";
 import zhCN from "./zh-CN.json";
 import zhTW from "./zh-TW.json";
 import en from "./en.json";
@@ -19,8 +20,8 @@ export const resources = {
 export const i18n = createInstance();
 void i18n.use(initReactI18next).init({
   resources,
-  lng: usePreferencesStore.getState().language,
-  fallbackLng: "zh-CN",
+  lng: resolveLanguage(usePreferencesStore.getState().language),
+  fallbackLng: "en",
   supportedLngs: Object.keys(resources),
   keySeparator: false,
   nsSeparator: false,
@@ -33,13 +34,27 @@ const updateDocumentLanguage = (language: string) => {
 };
 updateDocumentLanguage(i18n.language);
 i18n.on("languageChanged", updateDocumentLanguage);
+const refreshLanguage = () => {
+  const language = resolveLanguage(usePreferencesStore.getState().language);
+  if (language !== i18n.language) void i18n.changeLanguage(language);
+};
+const onVisible = () => {
+  if (document.visibilityState !== "hidden") refreshLanguage();
+};
+window.addEventListener("languagechange", refreshLanguage);
+window.addEventListener("pageshow", refreshLanguage);
+window.addEventListener("focus", refreshLanguage);
+document.addEventListener("visibilitychange", onVisible);
 const unsubscribe = usePreferencesStore.subscribe((state, previous) => {
-  if (state.language !== previous.language)
-    void i18n.changeLanguage(state.language);
+  if (state.language !== previous.language) refreshLanguage();
 });
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     unsubscribe();
+    window.removeEventListener("languagechange", refreshLanguage);
+    window.removeEventListener("pageshow", refreshLanguage);
+    window.removeEventListener("focus", refreshLanguage);
+    document.removeEventListener("visibilitychange", onVisible);
     i18n.off("languageChanged", updateDocumentLanguage);
   });
 }

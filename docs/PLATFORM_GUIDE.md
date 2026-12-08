@@ -19,3 +19,9 @@ iOS 应用最低支持 **17.4**，真机和模拟器均遵循此要求；主应�
 桌面通过 Tauri 的 `dev` / `build` 命令运行，没有 `tauri macos dev` 这样的子命令。iOS 和 Android 才使用移动端子命令。`gen/apple` 是 iOS 工程，macOS 桌面不使用该 Xcode 工程。所有平台共用 React 页面和主要 Rust 入口，系统能力采用条件编译。
 
 默认 macOS 使用 ad-hoc 签名，Windows 没有发行者签名，Android release 与 iOS 真机默认未签名。开发运行、构建产物和应用商店发布是不同阶段；分发前按目标平台完成签名及安装验证。
+
+## 跟随系统语言
+
+Web、macOS、Windows、Linux、iOS、Android 共用“账号与外观 → 界面语言”设置，首次启动默认选择“跟随系统”。原生应用读取系统 WebView 提供的语言偏好；Web 读取浏览器语言偏好（浏览器单独设置语言时可能与操作系统不同）。手动指定语言后保持该选择，切回“跟随系统”恢复自动识别。
+
+所有平台均内置简体中文、繁体中文、英文、日文，支持离线切换。macOS 通过 `macOS-Info.plist`、iOS 通过工程 `CFBundleLocalizations` 声明这些语言。匹配、回退及已有设置的保留规则见 [界面语言](DEVELOPMENT.md#界面语言)。

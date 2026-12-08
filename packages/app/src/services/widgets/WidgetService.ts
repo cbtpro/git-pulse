@@ -2,7 +2,8 @@ import { hasPremiumAccess, useBillingStore } from "../billing/LifetimePurchase";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { useAuthStore } from "../../stores/authStore";
-import { usePreferencesStore } from "../../stores/preferencesStore";
+import { i18n } from "../../i18n";
+import { isLanguage } from "../../i18n/languages";
 import { github } from "../github/GitHubService";
 import { createWidgetSynchronizer } from "./ContributionWidgetSync";
 import type { ContributionCalendar } from "../../types/contributions";
@@ -64,7 +65,10 @@ export function startContributionWidgetSync() {
                 token: auth.token,
               }
             : null;
-        void sync.setAccount(account, usePreferencesStore.getState().language);
+        void sync.setAccount(
+          account,
+          isLanguage(i18n.language) ? i18n.language : "en",
+        );
       };
       stop.push(
         useBillingStore.subscribe((next, previous) => {
@@ -86,11 +90,8 @@ export function startContributionWidgetSync() {
             changed();
         }),
       );
-      stop.push(
-        usePreferencesStore.subscribe((next, previous) => {
-          if (next.language !== previous.language) changed();
-        }),
-      );
+      i18n.on("languageChanged", changed);
+      stop.push(() => i18n.off("languageChanged", changed));
       const foreground = () => {
         if (document.visibilityState !== "hidden") void sync.refresh();
       };

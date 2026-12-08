@@ -1,3 +1,8 @@
+// Keep existing UI fixtures deterministic; system-language tests override this getter.
+Object.defineProperty(navigator, "languages", {
+  configurable: true,
+  get: () => ["zh-CN"],
+});
 import { webcrypto } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
 Object.defineProperty(globalThis, "crypto", {

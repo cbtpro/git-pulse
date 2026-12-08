@@ -94,6 +94,14 @@ Android 当前使用 Web Crypto 非导出密钥加密本地账号数据；它与
 
 ## 测试包安装到真机
 
+### 16 KB 内存页兼容性
+
+项目使用 NDK 27，`src-tauri/build.rs` 为 Android 原生库添加 `max-page-size=16384` 和 `common-page-size=16384` 链接参数，兼顾 `LOAD` 段对齐与 `GNU_RELRO` 边界；调试包和 Release 包均生效。其他平台不使用这些参数。
+
+如果系统提示“ELF 文件对齐检查失败”，需要重新编译原生库。关闭兼容性提示不能修复该问题。打包后检查 APK 内所有 `.so` 的 `LOAD` 段对齐至少为 `0x4000`，并使用 SDK Build Tools 的 `zipalign -c -P 16 4 <APK>` 检查 APK 对齐。`GNU_RELRO` 的结束地址也应按 16 KB 对齐，或占满其所在 `LOAD` 段的末尾，避免同页中的可写数据被设为只读。核验方法见 [Android 官方 16 KB 内存页说明](https://developer.android.com/guide/practices/page-sizes)。
+
+### 安装与启动
+
 先完成 `pnpm check` 并记录待测提交号，手机开启 USB 调试、解锁并确认电脑授权。以下命令在仓库根目录执行，`替换为设备序列号` 使用 `adb devices -l` 中目标手机的序列号；连接多台设备或同时运行模拟器时，每条 `adb` 命令都显式传入同一个 `-s`。
 
 ```bash

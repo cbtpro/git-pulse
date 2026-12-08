@@ -25,6 +25,14 @@ pnpm run doctor all
 
 必须写 `pnpm run doctor`：`pnpm doctor` 是 pnpm 自带命令，不会执行本项目的检查。`all` 检查 Web、当前桌面平台、Android，以及 macOS 上的 iOS；缺少必需项返回非零状态，提示项不阻止启动。检查只读取环境，不自动安装软件或修改系统配置。
 
+## 界面语言
+
+首次启动默认选择“跟随系统”。iOS 的 WKWebView、Android 的 WebView 和 Web/桌面端共用 `navigator.languages`（缺失时读取 `navigator.language`）的语言偏好解析：支持简体中文、繁体中文、英文、日文；依次匹配系统偏好，均不支持时回退英文。中文按字形及地区匹配，例如 `zh-Hans`、`zh-CN`、`zh-SG` 使用简体，`zh-Hant`、`zh-TW`、`zh-HK` 使用繁体。
+
+在“账号与外观 → 界面语言”中可选择“跟随系统”或指定语言，立即生效并离线保存。系统模式保存 `system`，不将当前识别结果写成固定语言；系统语言变更及应用返回前台时重新识别。已有版本保存的具体语言继续保留，可手动切换到“跟随系统”。旧版本没有记录中文是默认值还是用户主动选择，因此升级时不自动覆盖它。
+
+应用文案、Arco 控件、日期与数字格式、贡献小组件使用同一个解析后的语言。iOS 的主应用和小组件在 `project.yml` 声明 `CFBundleLocalizations`，与内置翻译一致。系统偏好接口见 [Navigator.languages](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/languages)，iOS 声明见 [CFBundleLocalizations](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundlelocalizations)。
+
 ## GitHub 登录
 
 在根目录创建 `.env.local`，填入 GitHub OAuth App 的公开 Client ID：

@@ -6,7 +6,7 @@ import { WidgetSettingsCard } from "../components/contributions/WidgetSettingsCa
 import { APP_VERSION } from "../version";
 import { useTranslation } from "../i18n";
 import { Card, Radio, Select, Switch } from "@arco-design/web-react";
-import { LANGUAGES, type Language } from "../i18n/languages";
+import { LANGUAGES, type LanguagePreference } from "../i18n/languages";
 import {
   Check,
   Laptop,
@@ -81,8 +81,11 @@ export function SettingsPage({ onShowLogin }: { onShowLogin: () => void }) {
               </div>
               <Select
                 value={language}
-                options={LANGUAGES.map((option) => ({ ...option }))}
-                onChange={(value) => setLanguage(value as Language)}
+                options={[
+                  { value: "system", label: t("跟随系统") },
+                  ...LANGUAGES.map((option) => ({ ...option })),
+                ]}
+                onChange={(value) => setLanguage(value as LanguagePreference)}
                 aria-label={t("界面语言")}
               />
             </div>

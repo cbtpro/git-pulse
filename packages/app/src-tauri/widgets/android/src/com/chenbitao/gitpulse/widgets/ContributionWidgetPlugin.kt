@@ -3,6 +3,7 @@ package com.chenbitao.gitpulse.widgets
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.os.Bundle
 import android.os.Build
 import app.tauri.plugin.JSObject
 import app.tauri.annotation.Command
@@ -38,7 +39,12 @@ class ContributionWidgetPlugin(private val activity: Activity) : Plugin(activity
         val mode = invoke.parseArgs(WidgetPinArgs::class.java).mode
         val manager = AppWidgetManager.getInstance(activity)
         val supported = Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported
-        val result = if(supported) manager.requestPinAppWidget(ComponentName(activity,if(mode=="3d") ContributionWidget3D::class.java else ContributionWidget2D::class.java),null,null) else false
+        val result = if(supported) {
+            val extras = Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, ContributionWidgetProvider.preview(activity, mode))
+            }
+            manager.requestPinAppWidget(ComponentName(activity,if(mode=="3d") ContributionWidget3D::class.java else ContributionWidget2D::class.java),extras,null)
+        } else false
         // Tauri's Invoke resolves objects; wrap the result for a stable native contract.
         val response = JSObject(); response.put("accepted", result); invoke.resolve(response)
     }

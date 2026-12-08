@@ -30,6 +30,18 @@ open class ContributionWidgetProvider : AppWidgetProvider() {
             val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val width = options.getInt(if(landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280).coerceIn(110,600)
             val height = options.getInt(if(landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160).coerceIn(110,500)
+            val views = createViews(context, data, mode, width, height)
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { intent ->
+                val open = PendingIntent.getActivity(context,id,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                views.setOnClickPendingIntent(R.id.widget_root,open)
+            }
+            manager.updateAppWidget(id,views)
+        }
+        // Pin previews and installed widgets must use the same chart, mode and account data.
+        fun preview(context: Context, mode: String): RemoteViews =
+            createViews(context, WidgetStorage.read(context), mode, 300, 180)
+
+        private fun createViews(context: Context, data: WidgetData, mode: String, width: Int, height: Int): RemoteViews {
             val visibleWeeks = minOf(data.weeks, if(width < 220) 13 else if(height < 260) 26 else 54)
             val period = if(data.ready) data.text("近${visibleWeeks}周 · ", "近${visibleWeeks}週 · ", "${visibleWeeks}w · ", "${visibleWeeks}週 · ") else ""
             val density = context.resources.displayMetrics.density.coerceAtMost(2f)
@@ -55,11 +67,7 @@ open class ContributionWidgetProvider : AppWidgetProvider() {
             // Always replace the entire RemoteViews: partial bitmap updates accumulate launcher memory.
             views.setImageViewBitmap(R.id.widget_chart,ContributionRenderer.bitmap(data,mode,((width-28)*density).roundToInt(),((height-90)*density).roundToInt(),dark,visibleWeeks))
             views.setContentDescription(R.id.widget_chart,"${if(mode=="3d") "3D" else "2D"} · ${data.total} " + data.text("次年度贡献，图表展示最近${visibleWeeks}周", "次年度貢獻，圖表展示最近${visibleWeeks}週", "contributions this year, chart shows the last ${visibleWeeks} weeks", "年間の貢献、直近${visibleWeeks}週間のグラフ"))
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { intent ->
-                val open = PendingIntent.getActivity(context,id,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setOnClickPendingIntent(R.id.widget_root,open)
-            }
-            manager.updateAppWidget(id,views)
+            return views
         }
     }
 }

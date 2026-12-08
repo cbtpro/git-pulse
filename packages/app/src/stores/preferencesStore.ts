@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { isLanguage, type Language } from "../i18n/languages";
+import {
+  isLanguagePreference,
+  type LanguagePreference,
+} from "../i18n/languages";
 
 export type Theme = "system" | "light" | "dark";
 export type Density = "comfortable" | "compact";
@@ -10,7 +13,7 @@ export const usePreferencesStore = create<{
   density: Density;
   safeArea: boolean;
   headerBlur: boolean;
-  language: Language;
+  language: LanguagePreference;
   showProfileReadme: boolean;
   showPinnedRepositories: boolean;
   showGitHubPages: boolean;
@@ -18,7 +21,7 @@ export const usePreferencesStore = create<{
   setDensity: (density: Density) => void;
   setSafeArea: (enabled: boolean) => void;
   setHeaderBlur: (enabled: boolean) => void;
-  setLanguage: (language: Language) => void;
+  setLanguage: (language: LanguagePreference) => void;
   setShowProfileReadme: (show: boolean) => void;
   setShowPinnedRepositories: (show: boolean) => void;
   setShowGitHubPages: (show: boolean) => void;
@@ -29,7 +32,7 @@ export const usePreferencesStore = create<{
       density: "comfortable",
       safeArea: true,
       headerBlur: true,
-      language: "zh-CN",
+      language: "system",
       showProfileReadme: false,
       showPinnedRepositories: false,
       showGitHubPages: false,
@@ -42,7 +45,7 @@ export const usePreferencesStore = create<{
         set({ showPinnedRepositories }),
       setShowGitHubPages: (showGitHubPages) => set({ showGitHubPages }),
       setLanguage: (language) => {
-        if (isLanguage(language)) set({ language });
+        if (isLanguagePreference(language)) set({ language });
       },
     }),
     {
@@ -56,7 +59,7 @@ export const usePreferencesStore = create<{
             typeof preferences?.headerBlur === "boolean"
               ? preferences.headerBlur
               : true,
-          language: isLanguage(preferences?.language)
+          language: isLanguagePreference(preferences?.language)
             ? preferences.language
             : current.language,
         };
