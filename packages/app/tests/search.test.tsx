@@ -317,7 +317,7 @@ it("highlights keywords without coloring qualifier names or altering advanced sy
   ).toEqual(["react", "owner/project", '"web components"', "C++"]);
 });
 
-it("routes user prefixes to users only and filters recent searches by type", async () => {
+it("routes explicit user types to users only and filters recent searches by type", async () => {
   const { TokenManager } = await import("../src/services/auth/TokenManager");
   await TokenManager.clearAll();
   await TokenManager.saveSession("fixture-token", "owner", "token");
@@ -347,7 +347,7 @@ it("routes user prefixes to users only and filters recent searches by type", asy
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   fetchMock.mockClear();
   fireEvent.change(screen.getByRole("combobox"), {
-    target: { value: "user: cbtpro" },
+    target: { value: "type:user cbtpro in:login" },
   });
   await screen.findByRole("option", { name: "cbtpro", exact: true });
   expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -392,4 +392,69 @@ it("uses the selected code type for repo qualifiers without switching to reposit
   expect(
     new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("q"),
   ).toBe("repo:owner/demo language:TypeScript");
+});
+
+it("searches all categories for an owner-qualified Chinese phrase and keeps the code match", async () => {
+  const query = "user:cbtpro 初探微前端技术";
+  useAuthStore.setState({ token: "fixture-owner-search" });
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/user/starred" || url.pathname === "/user/repos")
+      return response([]);
+    if (url.pathname === "/search/code")
+      return response({
+        total_count: 1,
+        items: [
+          {
+            sha: "article",
+            name: "index.md",
+            path: "blog/2026-12-07-module-federation-qiankun/index.md",
+            html_url:
+              "https://github.com/cbtpro/docs-use-docusaurus/blob/main/blog/2026-12-07-module-federation-qiankun/index.md",
+            repository: { full_name: "cbtpro/docs-use-docusaurus" },
+          },
+        ],
+      });
+    return response({ items: [], total_count: 0 });
+  });
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "聚合搜索" }));
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: query } });
+  await screen.findByRole("option", { name: /index\.md/ });
+  const requests = () =>
+    fetchMock.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .filter((url) => url.searchParams.get("q")?.includes("初探微前端技术"));
+  await waitFor(() => expect(requests()).toHaveLength(7));
+  for (const endpoint of [
+    "repositories",
+    "code",
+    "commits",
+    "issues",
+    "topics",
+  ])
+    expect(
+      requests()
+        .find((url) => url.pathname === `/search/${endpoint}`)
+        ?.searchParams.get("q"),
+    ).toBe(query);
+  expect(
+    requests()
+      .filter((url) => url.pathname === "/search/users")
+      .map((url) => url.searchParams.get("q")),
+  ).toEqual([`${query} type:user`, `${query} type:org`]);
+  expect(
+    screen
+      .getByRole("button", { name: "全部", exact: true })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  for (const name of ["仓库", "组织", "主题", "代码", "提交记录"])
+    expect(screen.getByRole("button", { name, exact: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "代码", exact: true }));
+  await screen.findByRole("option", { name: /index\.md/ });
+  expect(
+    screen
+      .getByRole("button", { name: "代码", exact: true })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
 });

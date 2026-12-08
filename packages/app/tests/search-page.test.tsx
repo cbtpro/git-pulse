@@ -49,7 +49,7 @@ it("searches one selected type, displays full results and offers only relevant f
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const url = new URL(String(fetchMock.mock.calls[0][0]));
   expect(url.pathname).toBe("/search/users");
-  expect(url.searchParams.get("q")).toBe("cbtpro in:login type:user");
+  expect(url.searchParams.get("q")).toBe("user:cbtpro type:user");
   expect(url.searchParams.get("per_page")).toBe("10");
   expect(screen.queryByRole("combobox", { name: "编程语言" })).toBeNull();
   expect(screen.getByRole("combobox", { name: "结果排序" })).toBeTruthy();

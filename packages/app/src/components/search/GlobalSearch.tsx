@@ -113,7 +113,9 @@ function SearchPanel({
       ? intent.scope || scope
       : scope;
   const routedQuery =
-    intent.scope === effectiveScope ? intent.searchQuery : query;
+    intent.scope && intent.scope !== effectiveScope
+      ? intent.repositoryQuery
+      : intent.searchQuery;
   const result = useAggregateSearch(
     routedQuery,
     effectiveScope,

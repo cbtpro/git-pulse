@@ -141,7 +141,7 @@ export function ExplorePage({ onShowLogin }: { onShowLogin: () => void }) {
       async (signal) => {
         if (kind === "repositories") {
           const data = await github.searchRepositories(
-            repositoryQuery(keyword, language),
+            repositoryQuery(searchIntent(keyword).repositoryQuery, language),
             sort,
             page,
             token,
@@ -156,7 +156,9 @@ export function ExplorePage({ onShowLogin }: { onShowLogin: () => void }) {
         if (!keyword.trim() && kind !== "pages") return { total: 0 };
         const intent = searchIntent(keyword);
         const query =
-          intent.scope === kind ? intent.searchQuery : keyword.trim();
+          intent.scope && intent.scope !== kind
+            ? intent.repositoryQuery
+            : intent.searchQuery;
         if (kind === "pages") {
           if (!token) throw new Error("登录后可搜索你的 GitHub Pages");
           const group = searchPages(

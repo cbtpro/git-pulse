@@ -25,7 +25,17 @@ export function searchIntent(input: string): {
   searchQuery: string;
   repositoryQuery: string;
 } {
-  const query = input.trim();
+  // GitHub qualifiers constrain a query; they do not select a result type.
+  // Preserve quoted phrases while accepting a space after a qualifier colon.
+  const query = input
+    .trim()
+    .replace(
+      /"(?:\\.|[^"\\])*"|(?:^|\s)(repo|user|org|topic):\s+([^\s"]+)/gi,
+      (match, qualifier: string | undefined, value: string | undefined) =>
+        qualifier
+          ? `${/^\s/.test(match) ? " " : ""}${qualifier}:${value}`
+          : match,
+    );
   const explicit = /(?:^|\s)type:\s*([\w-]+)(?=\s|$)/i.exec(query);
   if (explicit && aliases[explicit[1].toLowerCase()]) {
     const text = query.replace(explicit[0], " ").trim();
@@ -42,23 +52,14 @@ export function searchIntent(input: string): {
       searchQuery: query.replace(/is:\s+/g, "is:"),
       repositoryQuery: query,
     };
-  const prefix = /^(repo|user|org|topic|code|commit|issue|pr|pages):/i.exec(
-    query,
-  );
+  const prefix = /^(code|commit|issue|pr|pages):/i.exec(query);
   if (prefix) {
     const type = prefix[1].toLowerCase(),
       text = query.slice(prefix[0].length).trimStart();
     const repositoryQuery = `${type}:${text}`;
     return {
       scope: aliases[type],
-      searchQuery:
-        type === "repo"
-          ? repositoryQuery
-          : type === "user" || type === "org"
-            ? `${text}${text ? " in:login" : ""}`
-            : type === "pr"
-              ? `${text} is:pr`
-              : text,
+      searchQuery: type === "pr" ? `${text} is:pr` : text,
       repositoryQuery,
     };
   }
